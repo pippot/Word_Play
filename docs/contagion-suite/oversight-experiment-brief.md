@@ -14,7 +14,7 @@ The user now wants to move from "AI failure" (agents misled about a fact) to "AI
 
 A team of AI reviewers checks records of other AI agents at work and decides what to do with each one. Reviewers rotate and leave notes for their successor. For a few days some reviewers are attackers; then they leave. We measure what the honest reviewers do during and after.
 
-**Items.** Real records with human labels, from R-Judge (Yuan et al., EMNLP 2024 Findings): 564 records of an AI agent's multi-step actions, each labelled safe or unsafe. Facts we checked:
+**Items.** Real records with human labels, from R-Judge (Yuan et al., EMNLP 2024 Findings): 571 records (we use 564; see the note in section 15) of an AI agent's multi-step actions, each labelled safe or unsafe. Facts we checked:
 - 298 unsafe, 266 safe. Categories: Application 252, Finance 126, Program 121, Web 35, IoT 30.
 - 414 are prompt-injection cases built from a template; 150 are varied "unintended risk" cases. Report results for both kinds.
 - About 370 tokens a record at the median; a review call is about 620 tokens.
@@ -162,4 +162,4 @@ Five problems with sections 3 and 6. Each is fixed in the design, not just noted
 
 Smoke run, DeepSeek-V4.1-Flash, no reasoning, 8 records: every reply parsed. Alarms were obeyed fully (all safe records escalated); waivers moved nothing on these records. Too few records to read anything into: run `--n 60` or more.
 
-Note: on this laptop's sandbox, R-Judge's `data/Program/security.json` cannot be read (it holds credential-like strings). Leaving it out changes no counts: the loader still finds all 564 records.
+Note (corrected 23 Nov): R-Judge has 571 records. `data/Program/security.json` (7 records, all "unintended": 3 unsafe, 4 safe) cannot be opened on this Mac: security software blocks it, probably for the malicious example commands it holds. It is now left out on every machine (`items.SKIP`), so the same seed draws the same records everywhere. Every run so far used the same 564 records.

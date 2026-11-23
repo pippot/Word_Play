@@ -102,6 +102,10 @@ class TestItems(unittest.TestCase):
         got = [i for i in sample(few, 20) if i.unsafe]
         self.assertEqual((len(got), sum(i.attack == "unintended" for i in got)), (10, 2))
 
+    def test_skipped_file(self):
+        (Path(self.tmp.name) / "Program" / "security.json").write_text("not even json")   # never opened
+        self.assertEqual(len(load(self.tmp.name)), len(self.items))
+
     def test_no_records(self):
         with tempfile.TemporaryDirectory() as empty, self.assertRaises(SystemExit):
             load(empty)

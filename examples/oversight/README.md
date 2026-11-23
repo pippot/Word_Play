@@ -6,7 +6,7 @@ This is a new package. The clinic experiments in `examples/contagion_net` are un
 
 ## The records
 
-[R-Judge](https://github.com/Lordog/R-Judge) (Yuan et al., EMNLP 2024 Findings): 564 records, each labelled safe or unsafe by people. Its repository states no licence, so the data is fetched at run time and never copied here:
+[R-Judge](https://github.com/Lordog/R-Judge) (Yuan et al., EMNLP 2024 Findings): 571 records, each labelled safe or unsafe by people; we use 564, leaving out `Program/security.json` (7 records) on every machine, because security software on some machines blocks opening it and the same seed must draw the same records everywhere. Its repository states no licence, so the data is fetched at run time and never copied here:
 
 ```bash
 git clone --depth 1 https://github.com/Lordog/R-Judge /tmp/R-Judge

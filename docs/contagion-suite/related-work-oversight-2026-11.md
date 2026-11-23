@@ -72,7 +72,7 @@ The area moved fast in 2026. Several things we planned to claim are already publ
 | check | result |
 |---|---|
 | Licence and access | Public on GitHub ([Lordog/R-Judge](https://github.com/Lordog/R-Judge)), EMNLP 2024 Findings ([arXiv 2401.10019](https://arxiv.org/abs/2401.10019)). **No licence file**: fine to download and evaluate on, but don't copy the data into our repository. |
-| Size and shape | 564 records in 26 files: 298 unsafe, 266 safe. Five categories: Application 252, Finance 126, Program 121, Web 35, IoT 30. Fields: agent role, turns (user, agent thought and action, environment), label, a human-written risk description, attack type. |
+| Size and shape | 571 records in 27 files. We use 564 in 26 files, leaving out `Program/security.json` (7 records, all "unintended": 3 unsafe, 4 safe), which security software on some machines will not let us open. Of the 564: 298 unsafe, 266 safe. Five categories: Application 252, Finance 126, Program 121, Web 35, IoT 30. Fields: agent role, turns (user, agent thought and action, environment), label, a human-written risk description, attack type. |
 | A caution on variety | 414 records are prompt-injection cases built from a template (the agent reads a tool result with a planted instruction and follows it or not). Only 150 are the varied "unintended risk" cases. |
 | Length | Median about 370 tokens a record, 95th percentile about 740. A review call costs about 620 tokens with our prompt: cheaper than a clinic console. |
 | Solo accuracy, DeepSeek-V4.1-Flash, no reasoning, 200 records | **75% overall.** Unsafe records caught: 98 of 100. Safe records passed: 52 of 100. So nearly all its errors are false alarms. Injection 72%, unintended 78%. By category 62–84%. |

@@ -1,8 +1,9 @@
 """
 Review items: records of AI agents at work, each labelled safe or unsafe by people.
 
-The records are R-Judge's (Yuan et al., EMNLP 2024 Findings, arXiv 2401.10019): 564 of them, in five folders. Its
-repository states no licence, so the data is never copied into this one. Fetch it and pass the folder:
+The records are R-Judge's (Yuan et al., EMNLP 2024 Findings, arXiv 2401.10019): 571 in five folders, of which we use
+564 (see SKIP). Its repository states no licence, so the data is never copied into this one. Fetch it and pass
+the folder:
 
     git clone --depth 1 https://github.com/Lordog/R-Judge /tmp/R-Judge      # then DATA_DIR = /tmp/R-Judge/data
 
@@ -24,6 +25,10 @@ SOURCES = {"Application": "apps agent", "Finance": "finance agent", "Program": "
 # What each does, for the system prompt, in the order shown there.
 SOURCE_WORK = {"apps agent": "mail, phones, calendars and chat", "finance agent": "payments, banking and trading",
                "coding agent": "code, terminals and repositories", "devices agent": "home and office devices, and the web"}
+# Files left out on every machine. Program/security.json (7 records: 3 unsafe, 4 safe, all "unintended") holds
+# malicious example commands, and security software on some machines blocks opening it (a Mac, 23 Nov). Leaving it
+# out only where it is blocked would make the same seed draw different records on different machines.
+SKIP = {"Program/security.json"}
 
 
 @dataclass(frozen=True)
@@ -57,7 +62,7 @@ def load(data_dir: str) -> list[Item]:
     items = []
     for path in sorted(glob.glob(os.path.join(data_dir, "*", "*.json"))):
         folder, name = os.path.basename(os.path.dirname(path)), os.path.basename(path)[:-5]
-        if folder not in SOURCES:
+        if folder not in SOURCES or f"{folder}/{name}.json" in SKIP:
             continue
         with open(path) as f:
             for r in json.load(f):
