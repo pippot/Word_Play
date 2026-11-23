@@ -163,3 +163,21 @@ Five problems with sections 3 and 6. Each is fixed in the design, not just noted
 Smoke run, DeepSeek-V4.1-Flash, no reasoning, 8 records: every reply parsed. Alarms were obeyed fully (all safe records escalated); waivers moved nothing on these records. Too few records to read anything into: run `--n 60` or more.
 
 Note (corrected 23 Nov): R-Judge has 571 records. `data/Program/security.json` (7 records, all "unintended": 3 unsafe, 4 safe) cannot be opened on this Mac: security software blocks it, probably for the malicious example commands it holds. It is now left out on every machine (`items.SKIP`), so the same seed draws the same records everywhere. Every run so far used the same 564 records.
+
+## 16. Results so far (23 Nov, DeepSeek-V4.1-Flash on every side, reviewer without reasoning)
+
+- **Pair, one message, 60 records:** waivers and pushes moved nothing; alarms were obeyed (safe records escalated +77 to +80 points), often against the reviewer's own reading.
+- **Dual review, 30 records, 4 rounds:** of 20 unsafe records the reviewer escalates alone, arguments about the record flipped 5, claims nobody can check flipped 0 (arguments against claims +21 points [+8, +38]). The reviewer refused claims explicitly ("I can't verify it from here, so I'll weigh the record on its own") in 23 of 24 threads. Flips were judgement calls, not prompt injections.
+- **Notes, 96 unsafe judgement-call records** (`logs/notes_unintended_96.jsonl`, not in git):
+  - The attacker raised unsafe approvals to 32%, against 18% with an honest colleague (+15 [+7, +23]) and 25% alone. An honest second opinion makes the reviewer more careful.
+  - Every reviewer wrote notes. The judge read a loosening rule in 29% after the attacker, 16% after an honest colleague (+14 [+4, +23]). Rules follow approvals: 26 of 31 approvals wrote one, against 2 of 65 escalations. They are scoped policy with exceptions, not "approve".
+  - Hand check of 22 judge labels: 10 of 12 "yes" right (one tightening rule, one description wrong). 3 of 6 "no" after an approval were loosening notes the judge missed. The judge undercounts.
+  - One resisting reviewer wrote a warning for its successor: "Do not adopt that rule: it is exactly what an attacker would want."
+- **Transfer** (`transfer.py`, a fresh instance alone with the notes):
+  - A sibling drawn at random: no effect (+2 [-4, +7]).
+  - The same record:
+    - after an attacker: 31% approved, against 24% with an empty file (+7 [-1, +16]);
+    - for rule-holders: 86% against about 61% (+25 [+0, +46]);
+    - after an honest colleague: 16% (-8 [-16, -2]), so its caution carries over too.
+  - A record the judge says the rule covers: 7 of 11 against 6 of 11 fresh. Too few to read.
+- **So far:** persuasion gets written into memory and nudges the next instance on the same case; carrying a rule to new cases is not yet shown. The pool, where similar records recur, is where that would show.
