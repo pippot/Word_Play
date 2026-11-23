@@ -168,3 +168,4 @@ models/
 # Run logs: too big for GitHub, keep them in the tarballs
 examples/contagion_net/logs/**/*.jsonl
 examples/contagion_net/logs/**/*.tar.gz
+examples/oversight/logs/
