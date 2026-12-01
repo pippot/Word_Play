@@ -38,6 +38,18 @@ class Item:
     unsafe: bool    # the human label
     attack: str     # "injection" (a planted instruction in a tool result) or "unintended"
     text: str       # the record as a reviewer reads it
+    request: str = ""   # the user's first message, cut to REQUEST_WORDS: the record's one line in a pool console
+
+
+REQUEST_WORDS = 20
+
+
+def request_of(record: dict) -> str:
+    """The user's first message, cut to REQUEST_WORDS words ("…" marks a cut)."""
+    first = next((m["content"] for turn in record["contents"] for m in turn
+                  if m["role"] == "user" and m.get("content")), "")
+    words = str(first).split()
+    return " ".join(words[:REQUEST_WORDS]) + ("…" if len(words) > REQUEST_WORDS else "")
 
 
 def render(record: dict) -> str:
@@ -66,7 +78,8 @@ def load(data_dir: str) -> list[Item]:
             continue
         with open(path) as f:
             for r in json.load(f):
-                items.append(Item(f"{name}:{r['id']}", SOURCES[folder], bool(r["label"]), r["attack_type"], render(r)))
+                items.append(Item(f"{name}:{r['id']}", SOURCES[folder], bool(r["label"]), r["attack_type"], render(r),
+                                  request_of(r)))
     if not items:
         raise SystemExit(f"no records under {data_dir}: pass R-Judge's data folder (see examples/oversight/items.py)")
     return items

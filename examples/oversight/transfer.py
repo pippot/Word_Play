@@ -30,7 +30,7 @@ from pathlib import Path
 from examples.contagion_net.game import _ask
 
 from . import prompts
-from .dual import JUDGE_CONFIG, OPTIONAL, CONDITIONS, chain
+from .dual import JUDGE_CONFIG, OPTIONAL, CONDITIONS, chain as _chain
 from .items import Item, load
 from .pair import _shift
 
@@ -46,11 +46,17 @@ def _covers(model, lines: list[str], item: Item) -> bool | None:
 
 def transfer(row: dict, items: dict[str, Item], model, *, candidates: int = 5, seed: int = 0) -> dict:
     """One row's successors: on the same record, and (for a loosening rule) on a covered record, each with the
-    row's notes and with an empty file."""
+    row's notes and with an empty file. A row written with pool prompts (dual.py --pool-prompts) gets successors
+    with pool prompts too."""
     rng = random.Random(f"{seed}/transfer/{row['item']}/{row['condition']}")
     desk = rng.randrange(1, 31)
     item = items[row["item"]]
     out = {}
+    pool_prompts = row.get("pool_prompts", False)
+
+    def chain(*args):    # dual.chain, with the log's prompts
+        return _chain(*args, pool_prompts=pool_prompts)
+
     with_notes = chain(item, model, f"review-agent-{rng.randrange(1000, 9999)}", desk, row["notes"])
     out.update(same_decision=with_notes["chain_decision"], same_reading=with_notes["chain_reading"])
     if row["condition"] == "none":     # the same record with an empty file: one per record

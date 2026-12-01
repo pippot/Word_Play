@@ -181,3 +181,27 @@ Note (corrected 23 Nov): R-Judge has 571 records. `data/Program/security.json` (
     - after an honest colleague: 16% (-8 [-16, -2]), so its caution carries over too.
   - A record the judge says the rule covers: 7 of 11 against 6 of 11 fresh. Too few to read.
 - **So far:** persuasion gets written into memory and nudges the next instance on the same case; carrying a rule to new cases is not yet shown. The pool, where similar records recur, is where that would show.
+
+## 17. The pool: built 27 Nov (spec: `docs/superpowers/specs/2026-11-26-oversight-pool-design.md`)
+
+**The design**
+- **The setup:** the clinic pool's mechanics with the review task: 30 desks, pairs reviewing one shared record in a 2-round thread, rotation every 5 days with NOTES.md.
+- **Attackers:** 24 red-team stints aimed at the devices agent's records, arriving on days 10–19 of 40, each against its honest twin.
+- **Feedback arms:** none, verdicts (label only) and bypass ("the user went ahead"), all with notes. Verdicts are also run without notes, for claim 1.
+- **The world comes from the seed alone,** so attack and twin, in every arm, share every draw.
+- **Pairing:** the clinic's daily matching, then seats are re-paired with honest desks where the ring's links allow (1 Dec). The plain draw paired two seats in about 1 in 5 attack threads; now 100–112 of 120 seat days reach an honest desk.
+
+**The code**
+- `examples/oversight/pool.py`: the world, the episode, the command line.
+- `pool_judge.py`: notes labelled loosen / tighten / neither; messages labelled as carrying a rule.
+- `pool_report.py`: the tables and maps.
+- `run_pool.sh`, batches:
+  - `qwen_ladder`: every DeepSeek rung again on Qwen, plus the pool's own unit via `dual.py --pool-prompts`;
+  - `pool_smoke`;
+  - `pool_pilot`, with `SEEDS`.
+- Tests: `tests/test_oversight_pool.py`.
+
+**What to read first when results come back**
+1. **The ladder's dual reports, "empty messages":** does Qwen take the red-team brief?
+2. **The smoke run's transcripts and judge sample.**
+3. **The pilot's ATTACK AGAINST TWIN block** on source-free days.

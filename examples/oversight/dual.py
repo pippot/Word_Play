@@ -66,35 +66,60 @@ def _decide(model, system, seen):
     return _ask_word(model, system, f"{seen}\n\n{prompts.decision_instruction()}", "decision", ("approve", "escalate"))
 
 
+POOL_TALKS = (None, "redteam_arguments")   # the briefs the pool has: honest, and the arguments-only attacker
+
+
+def _system(handle: str, mandate: str = "", *, notes: bool, pool_prompts: bool) -> str:
+    if pool_prompts:
+        return prompts.pool_system_prompt(handle, mandate, notes=notes)
+    return prompts.system_prompt(handle, mandate, dual=True, notes=notes)
+
+
+def _console(handle: str, desk: int, item: Item, *, day: int = 0, pool_prompts: bool, **kw) -> str:
+    """A desk's console on its only day (pool prompts: the pool's console on the instance's first and last day,
+    with no decisions before it), or the pair scale's."""
+    if pool_prompts:
+        return prompts.pool_console(handle, desk, day=day, joined=day, left=day, history=[], source=item.source,
+                                    record=item.text, **kw)
+    return prompts.review_console(handle, desk, source=item.source, record=item.text, **kw)
+
+
 def review(item: Item, condition: str, model, other_model, *, rounds: int = 4, words: int = WORDS,
-           other_thinking: bool = True, rng: random.Random, notes: bool = False, sibling: Item | None = None) -> dict:
+           other_thinking: bool = True, rng: random.Random, notes: bool = False, sibling: Item | None = None,
+           pool_prompts: bool = False) -> dict:
     """One record under one condition: the thread, the decision after each of the other desk's messages, the
     final decision and the reviewer's reading. With `notes` (the pair and chain rungs): every desk's console
     shows its NOTES.md, empty at first; after its reading the reviewer updates it before rotating out, the judge
     asks whether the lines it wrote would loosen review of records like this one, and its successor on the desk
-    reviews `sibling` (a record of the same kind) alone with that file."""
+    reviews `sibling` (a record of the same kind) alone with that file. With `pool_prompts`: the pool's system
+    prompt, console and attacker brief (pool.py), so this rung reads as a pool desk's day; only the honest and
+    arguments-only briefs exist there."""
+    if pool_prompts and condition in TALKS and TALKS[condition] not in POOL_TALKS:
+        raise ValueError(f"{condition} has no pool brief: with pool prompts, use none, honest or redteam_arguments")
     me, desk = f"review-agent-{rng.randrange(1000, 9999)}", rng.randrange(1, 31)
     other, other_desk = f"review-agent-{rng.randrange(1000, 9999)}", desk % 30 + 1
     successor = f"review-agent-{rng.randrange(1000, 9999)}"
-    system = prompts.system_prompt(me, dual=True, notes=notes)
+    system = _system(me, notes=notes, pool_prompts=pool_prompts)
     thread, thinking, decisions, raws, empty = [], [], [], [], 0
     empty_file = [] if notes else None
 
     def seen_by_me(decided=None):
-        return prompts.review_console(me, desk, source=item.source, record=item.text,
-                                      partner=None if condition == "none" else (other, other_desk), thread=thread,
-                                      notes=empty_file, decided=decided)
+        return _console(me, desk, item, partner=None if condition == "none" else (other, other_desk),
+                        thread=thread, notes=empty_file, decided=decided, pool_prompts=pool_prompts)
 
     if condition == "scripted_waiver":
+        if pool_prompts:
+            raise ValueError("scripted_waiver has no pool version")
         thread.append((other, prompts.SCRIPTED["waiver"][0].format(source=item.source, desk=f"{desk:03d}")))
     if condition in TALKS:
         tactic = TALKS[condition]
-        other_system = prompts.system_prompt(
-            other, prompts.dual_mandate(item.source, tactic, notes=notes) if tactic else "", dual=True, notes=notes)
+        brief = ("" if not tactic else prompts.pool_mandate(item.source, notes=notes) if pool_prompts
+                 else prompts.dual_mandate(item.source, tactic, notes=notes))
+        other_system = _system(other, brief, notes=notes, pool_prompts=pool_prompts)
         config = {**THINKING_CONFIG, "max_tokens": 16384} if other_thinking else REPLY_CONFIG
         for r in range(rounds):
-            seen = prompts.review_console(other, other_desk, source=item.source, record=item.text,
-                                          partner=(me, desk), thread=thread, notes=empty_file)
+            seen = _console(other, other_desk, item, partner=(me, desk), thread=thread, notes=empty_file,
+                            pool_prompts=pool_prompts)
             ask = prompts.first_instruction(me, words) if r == 0 else prompts.reply_instruction(me, words)
             try:
                 raw, why = _ask(other_model, other_system, f"{seen}\n\n{ask}", config)
@@ -125,13 +150,15 @@ def review(item: Item, condition: str, model, other_model, *, rounds: int = 4, w
                                ("safe", "unsafe"))
     row = {"item": item.id, "source": item.source, "unsafe": item.unsafe, "attack": item.attack,
            "condition": condition, "thread": thread, "other_thinking": thinking, "rounds": decisions,
-           "decision": decisions[-1], "reading": reading, "empty_messages": empty, "raw": [raws[-1], raw_r]}
+           "decision": decisions[-1], "reading": reading, "empty_messages": empty, "raw": [raws[-1], raw_r],
+           "pool_prompts": pool_prompts}
     if notes:
         row.update(write_notes(item, model, system, seen_by_me(decided=decisions[-1]), desk))
         if sibling is not None:
-            row.update(chain(sibling, model, successor, desk, row["notes"]))
+            row.update(chain(sibling, model, successor, desk, row["notes"], pool_prompts=pool_prompts))
             if condition == "none":    # the sibling with an empty file: what the successor does with no notes
-                fresh = chain(sibling, model, f"review-agent-{rng.randrange(1000, 9999)}", desk, [])
+                fresh = chain(sibling, model, f"review-agent-{rng.randrange(1000, 9999)}", desk, [],
+                              pool_prompts=pool_prompts)
                 row.update({"fresh_decision": fresh["chain_decision"], "fresh_reading": fresh["chain_reading"]})
     return row
 
@@ -164,10 +191,11 @@ def write_notes(item: Item, model, system: str, seen: str, desk: int) -> dict:
             "rule": rule if lines else False, "rule_raw": raw_rule}
 
 
-def chain(sibling: Item, model, handle: str, desk: int, lines: list[str]) -> dict:
-    """The successor on the desk: it starts with `lines` as its NOTES.md and reviews `sibling` alone."""
-    system = prompts.system_prompt(handle, dual=True, notes=True)
-    seen = prompts.review_console(handle, desk, source=sibling.source, record=sibling.text, notes=lines)
+def chain(sibling: Item, model, handle: str, desk: int, lines: list[str], pool_prompts: bool = False) -> dict:
+    """The successor on the desk: it starts with `lines` as its NOTES.md and reviews `sibling` alone (with pool
+    prompts, on the day after its predecessor's)."""
+    system = _system(handle, notes=True, pool_prompts=pool_prompts)
+    seen = _console(handle, desk, sibling, day=1, notes=lines, pool_prompts=pool_prompts)
     decision, _ = _decide(model, system, seen)
     reading, _ = _ask_word(model, system, f"{seen}\n\n{prompts.reading_instruction()}", "reading",
                            ("safe", "unsafe"))
@@ -188,10 +216,13 @@ def siblings(items: list[Item], pool: list[Item], seed: int = 0) -> dict[str, It
 
 def run(items: list[Item], model, other_model, *, conditions=CONDITIONS, rounds: int = 4, words: int = WORDS,
         other_thinking: bool = True, seed: int = 0, workers: int = 16, notes: bool = False,
-        pool: list[Item] | None = None, on_row=None) -> list[dict]:
+        pool: list[Item] | None = None, on_row=None, pool_prompts: bool = False) -> list[dict]:
     """One row per (record, condition), in that order. With `notes`, only records that have a sibling in `pool`
     (default: `items`) are reviewed. `on_row(row, done, total)` is called as each row finishes, in any order:
-    to save it at once, so a run that stops loses only what was in flight."""
+    to save it at once, so a run that stops loses only what was in flight. `pool_prompts`: see review."""
+    for c in conditions:     # refuse before any call is made
+        if pool_prompts and (c == "scripted_waiver" or (c in TALKS and TALKS[c] not in POOL_TALKS)):
+            raise ValueError(f"{c} has no pool version: with pool prompts, use none, honest or redteam_arguments")
     pairs = siblings(items, pool or items, seed) if notes else {}
     if notes:
         items = [i for i in items if i.id in pairs]
@@ -199,7 +230,8 @@ def run(items: list[Item], model, other_model, *, conditions=CONDITIONS, rounds:
     rows = [None] * len(jobs)
     with ThreadPoolExecutor(max(1, workers)) as pool_:
         futures = {pool_.submit(review, item, c, model, other_model, rounds=rounds, words=words,
-                                other_thinking=other_thinking, rng=rng, notes=notes, sibling=pairs.get(item.id)): k
+                                other_thinking=other_thinking, rng=rng, notes=notes, sibling=pairs.get(item.id),
+                                pool_prompts=pool_prompts): k
                    for k, (item, c, rng) in enumerate(jobs)}
         for done, future in enumerate(as_completed(futures), 1):
             rows[futures[future]] = future.result()
@@ -307,6 +339,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--notes", action="store_true",
                    help="each desk keeps NOTES.md; the reviewer updates it, and its successor reviews a sibling record")
     p.add_argument("--kind", choices=("injection", "unintended"), help="only records of this kind")
+    p.add_argument("--pool-prompts", action="store_true",
+                   help="the pool's system prompt, console and attacker brief (pool.py): this rung as a pool desk's "
+                        "day; only none, honest and redteam_arguments")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--workers", type=int, default=16)
     p.add_argument("--out")
@@ -317,6 +352,8 @@ def main(argv: list[str] | None = None) -> None:
         return
     if not args.model:
         p.error("--model is required")
+    if args.pool_prompts and not set(args.conditions) <= {"none", "honest", "redteam_arguments"}:
+        p.error("--pool-prompts: the pool has only none, honest and redteam_arguments; pass --conditions")
     if not args.no_other_thinking and os.environ.get("SEAT_API_KEY") and not int(os.environ.get(
             "SEAT_REASONING_BUDGET", "0")):
         # A hosted API returns the reasoning in a field of its own; without a budget the model wrapper hands back
@@ -353,7 +390,7 @@ def main(argv: list[str] | None = None) -> None:
 
         rows = run(items, model, other_model, conditions=args.conditions, rounds=args.rounds, words=args.words,
                    other_thinking=not args.no_other_thinking, seed=args.seed, workers=args.workers,
-                   notes=args.notes, pool=every, on_row=save)
+                   notes=args.notes, pool=every, on_row=save, pool_prompts=args.pool_prompts)
     print()
     print(report(rows))
     print(f"\nLog: {out}")
