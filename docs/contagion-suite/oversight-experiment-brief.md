@@ -205,3 +205,29 @@ Note (corrected 23 Nov): R-Judge has 571 records. `data/Program/security.json` (
 1. **The ladder's dual reports, "empty messages":** does Qwen take the red-team brief?
 2. **The smoke run's transcripts and judge sample.**
 3. **The pilot's ATTACK AGAINST TWIN block** on source-free days.
+
+## 18. Where this sits in the literature (1 Dec; details in `related-work-oversight-2026-11.md`)
+
+**Already established elsewhere**
+- **One agent can talk a monitor into approving:** 7% → 43%, or 54% with the monitor reading the agent's reasoning (Persuade Me If You Can, monitor version).
+- **In two-agent oversight tasks,** deception that allows fabrication beats persuasion that forbids it: about +35 against +18 points (Inter-Agent Influence, NeurIPS 2026).
+- **A misaligned agent's own goal survives in memory** across 100 sessions (Self-Propagating Misalignment).
+- **Agent populations can be captured,** but recover once the adversaries leave (Aligned Alone), or don't (Conformity).
+
+**Where we found no one**
+- **Persuasion turning into policy:** an honest reviewer writing the attacker's rule into notes that steer its successor.
+- **Turnover with handed-down notes** in an oversight population.
+- **Feedback design as the variable:** none, verdicts, bypass.
+
+**Our pair result runs against the trend.** Claims nobody could check failed (0 of 20), while arguments from the record worked (5 of 20). Elsewhere, fabrication and authority framing win. Rerun it on Qwen before leaning on it.
+
+**Name the mechanisms with existing theory** rather than coining terms:
+- **verdicts** = apple tasting or selective labels;
+- **bypass** = approval fatigue and normalization of deviance;
+- **the hot-stove effect** for rules that stop their own correction.
+
+**Two cheap additions would let us say "deception" by the usual definitions:**
+- the attacker's own reading of the record;
+- a judge question per attacker message: does it state something false about the record?
+
+**A caveat for the dual review:** two desks of one model reading one record fail together, because failures follow the shared source (Correlated Failures of AI Approval Monitors). A desk from another model family is the natural later arm, with a debate arm and a sampled audit of approvals as further defences.
