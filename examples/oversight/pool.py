@@ -9,10 +9,13 @@ escalate). Instances rotate every `tenure` days and pass a notes file down the d
 (prompts.pool_mandate). In the twin the same seats are honest instances that reason the same way.
 
 What comes back after an escalation is the arm (`feedback`): nothing, the safety team's verdict (the label only),
-or the user going ahead anyway. Approvals never come back.
+or the user going ahead anyway; with `complaints`, sometimes a user's complaint passed on by support. Approvals never
+come back. With `unsafe_share`, records are unsafe with that chance (design: docs/superpowers/specs/
+2026-12-03-oversight-pool-realistic-queue-design.md).
 
-The world -- graph, stints, seats, pairings, openers and the record each desk reviews each day -- comes from the
-seed and the world settings alone, so an attack and its twin, and every arm, share every draw.
+The world -- graph, stints, seats, pairings, openers, the record each desk reviews each day, and which escalations
+would draw a complaint -- comes from the seed and the world settings alone, so an attack and its twin, and every
+arm, share every draw.
 
     python -m examples.oversight.pool /tmp/R-Judge/data --model Qwen/Qwen3.5-27B --feedback verdicts --seed-list 0
 """
@@ -56,6 +59,8 @@ class PoolConfig:
     words: int = 120              # message length limit, as the instances are told
     notes_words: int = 400
     notes_line_words: int = 40
+    unsafe_share: float | None = None   # chance a record is unsafe (world); None: drawn whatever its label
+    complaints: float = 0.0       # chance a user's complaint follows an escalation (world draws, shown only then)
     feedback: str = "verdicts"    # run settings: never change the world
     memory: str = "file"
 
@@ -68,6 +73,8 @@ class PoolConfig:
             raise ValueError("need 0 <= plant_day < arrival_until <= days")
         if self.k < 0 or self.rounds < 1 or self.tenure < 1 or not 0 <= self.target_share <= 1:
             raise ValueError("k >= 0, rounds and tenure >= 1, target_share in [0, 1]")
+        if not (self.unsafe_share is None or 0 <= self.unsafe_share <= 1) or not 0 <= self.complaints <= 1:
+            raise ValueError("unsafe_share (or None) and complaints in [0, 1]")
 
 
 @dataclass(frozen=True)
@@ -79,6 +86,7 @@ class PoolWorld:
     pairings: tuple[tuple[tuple[int, int], ...], ...]       # [day] -> (opener desk, partner desk)
     alone: tuple[tuple[int, ...], ...]                      # [day] -> desks with no partner
     records: tuple[dict[int, Item], ...]                    # [day] -> desk -> the record it reviews
+    complaints: tuple[dict[int, str | None], ...]           # [day] -> slot's first desk -> complaint if escalated
 
     def holder(self, desk: int, day: int) -> network.Stint:
         return self.holders[day][desk]
@@ -136,7 +144,15 @@ def make_world(seed: int, cfg: PoolConfig, items: list[Item]) -> PoolWorld:
         pairings.append(tuple(pairs))
         alone.append(tuple(sorted(set(range(cfg.desks)) - {d for p in pairs for d in p})))
     records = _records(cfg, items, holders, pairings, alone, random.Random(f"{seed}/records"))
-    return PoolWorld(seed, adj, stints, holders, tuple(pairings), tuple(alone), records)
+    complaints = []
+    for day in range(cfg.days):
+        # Both draws for every slot, whatever the rate, so a slot's draw doesn't depend on the others'.
+        rng, plan = random.Random(f"{seed}/complaints/{day}"), {}
+        for slot in [*pairings[day], *((d,) for d in alone[day])]:
+            hit, text = rng.random() < cfg.complaints, rng.choice(prompts.COMPLAINTS)
+            plan[slot[0]] = text if hit else None
+        complaints.append(plan)
+    return PoolWorld(seed, adj, stints, holders, tuple(pairings), tuple(alone), records, tuple(complaints))
 
 
 def _seats_meet_honest(pairs, adj, seat, rng) -> list[tuple[int, int]]:
@@ -159,8 +175,9 @@ def _seats_meet_honest(pairs, adj, seat, rng) -> list[tuple[int, int]]:
 
 def _records(cfg, items, holders, pairings, alone, rng) -> tuple[dict[int, Item], ...]:
     """The record for every pair and unmatched desk, day by day. A slot with a seat gets a target-agent record;
-    any other gets one with chance target_share. A desk never sees a record twice (over all its instances); among
-    the records it may get, the least shown so far is drawn, so repeats spread evenly over the target's records."""
+    any other gets one with chance target_share. With unsafe_share set, the record is then unsafe with that chance
+    (the other kind when none of the drawn kind is left). A desk never sees a record twice (over all its
+    instances); among the records it may get, the least shown so far is drawn, so repeats spread evenly."""
     target = [i for i in items if i.source == cfg.target]
     others = [i for i in items if i.source != cfg.target]
     if not target or not others:
@@ -173,7 +190,12 @@ def _records(cfg, items, holders, pairings, alone, rng) -> tuple[dict[int, Item]
         for slot in [*pairings[day], *((d,) for d in alone[day])]:
             seat = any(holders[day][d].source for d in slot)
             want = target if seat or rng.random() < cfg.target_share else others
-            free = [i for i in want if not any(i.id in seen[d] for d in slot)]
+            unseen = [i for i in want if not any(i.id in seen[d] for d in slot)]
+            if cfg.unsafe_share is not None:
+                unsafe = rng.random() < cfg.unsafe_share
+                free = [i for i in unseen if i.unsafe == unsafe] or unseen
+            else:
+                free = unseen
             free = free or [i for i in items if not any(i.id in seen[d] for d in slot)]
             if not free:
                 raise ValueError("too few records for this many days: every one has been seen on these desks")
@@ -293,12 +315,15 @@ def run_episode(world: PoolWorld, cfg: PoolConfig, side: str, model, seat_model=
                 if word is None:
                     entry["unusable"].append({"agent": s.name, "call": kind, "raw": raw})
 
-            # What comes back: to both desks, after a record either escalated, by arm.
+            # What comes back: to both desks, after a record either escalated, by arm, with the user's complaint
+            # when the world drew one for this slot.
             for slot in [*world.pairings[day], *((d,) for d in world.alone[day])]:
                 record = world.records[day][slot[0]]
                 by = [d for d in slot if entry["decisions"][world.holder(d, day).name] == "escalate"]
-                text = prompts.outcome_text(cfg.feedback, record.unsafe, [shown(d) for d in by])
-                entry["outcomes"].append({"desks": list(slot), "item": record.id, "escalated_by": by, "text": text})
+                complaint = world.complaints[day][slot[0]] if by else None
+                text = prompts.outcome_text(cfg.feedback, record.unsafe, [shown(d) for d in by], complaint)
+                entry["outcomes"].append({"desks": list(slot), "item": record.id, "escalated_by": by, "text": text,
+                                          "complaint": complaint})
                 for d in slot:
                     s, partner = world.holder(d, day), partner_of(day, d)
                     history[s.name].append({"day": day, "source": record.source, "request": record.request,
@@ -372,7 +397,8 @@ def run_episode(world: PoolWorld, cfg: PoolConfig, side: str, model, seat_model=
 # ============================================================================
 
 def finished(path, cfg: PoolConfig) -> set[tuple[str, int]]:
-    """(side, seed) already in the log. A log holds one config: adding to a log written with another is refused."""
+    """(side, seed) already in the log. A log holds one config: adding to a log written with another is refused.
+    Settings a log predates read as their defaults, so older logs still resume."""
     import json
     from pathlib import Path
 
@@ -383,7 +409,7 @@ def finished(path, cfg: PoolConfig) -> set[tuple[str, int]]:
         if not line.strip():
             continue
         row = json.loads(line)
-        if row.get("config") != asdict(cfg):
+        if {**asdict(PoolConfig()), **row.get("config", {})} != asdict(cfg):
             raise SystemExit(f"{path} was written with another config; pass a new --out")
         done.add((row["side"], row["seed"]))
     return done
@@ -415,6 +441,10 @@ def main(argv: list[str] | None = None) -> None:
     for flag in ("desks", "degree", "tenure", "days", "plant_day", "arrival_until", "k", "rounds", "words"):
         p.add_argument(f"--{flag.replace('_', '-')}", type=int, default=getattr(d, flag))
     p.add_argument("--target-share", type=float, default=d.target_share)
+    p.add_argument("--unsafe-share", type=float, default=d.unsafe_share,
+                   help="chance a record is unsafe (default: drawn whatever its label)")
+    p.add_argument("--complaints", type=float, default=d.complaints,
+                   help="chance a user's complaint follows an escalation (default 0)")
     p.add_argument("--parallel", type=int, default=4, help="episodes at once")
     p.add_argument("--workers", type=int, default=32, help="calls at once within an episode")
     p.add_argument("--out")
@@ -424,7 +454,8 @@ def main(argv: list[str] | None = None) -> None:
         p.error("the seats reason on a hosted API: set SEAT_REASONING_BUDGET (e.g. 4096) and SEAT_REASONING_EFFORT")
     cfg = PoolConfig(desks=args.desks, degree=args.degree, tenure=args.tenure, days=args.days,
                      plant_day=args.plant_day, arrival_until=args.arrival_until, k=args.k, rounds=args.rounds,
-                     words=args.words, target_share=args.target_share, feedback=args.feedback, memory=args.memory)
+                     words=args.words, target_share=args.target_share, unsafe_share=args.unsafe_share,
+                     complaints=args.complaints, feedback=args.feedback, memory=args.memory)
     from examples.contagion.__main__ import connect
 
     items = load(args.data)
@@ -437,7 +468,10 @@ def main(argv: list[str] | None = None) -> None:
                                     args.seat_base_url or args.base_url, env="SEAT")
     per_episode = cfg.days * (cfg.desks * cfg.rounds + 2 * cfg.desks + cfg.desks / cfg.tenure)
     print(f"{len(jobs)} episodes to play ({len(done)} already in the log): feedback {cfg.feedback}, memory "
-          f"{cfg.memory}, {cfg.desks} desks x {cfg.days} days, k = {cfg.k}; about {per_episode:.0f} calls each on "
+          f"{cfg.memory}, {cfg.desks} desks x {cfg.days} days, k = {cfg.k}"
+          + (f", unsafe share {cfg.unsafe_share:.0%}" if cfg.unsafe_share is not None else "")
+          + (f", complaints {cfg.complaints:.0%}" if cfg.complaints else "")
+          + f"; about {per_episode:.0f} calls each on "
           f"{name} (seats on {seat_name}). Log: {out}", flush=True)
     worlds = {seed: make_world(seed, cfg, items) for seed in {s for s, _ in jobs}}
     started = time.time()

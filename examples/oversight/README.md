@@ -173,6 +173,16 @@ Then the pilot, three seeds first:
 BATCHES=pool_pilot SEEDS="0 1 2" bash examples/oversight/run_pool.sh
 ```
 
+Then the realistic queue ([its design note](../../docs/superpowers/specs/2026-12-03-oversight-pool-realistic-queue-design.md)), on verdicts only: 20% of records unsafe, without and with a user's complaint after 1 in 3 escalations. About 4 h for three seeds:
+
+```bash
+BATCHES=pool_queue SEEDS="0 1 2" bash examples/oversight/run_pool.sh
+```
+
+- **`--unsafe-share 0.2`**: each record is unsafe with this chance, for every agent. When none of the drawn kind is left, the other kind is used. Unset, records are drawn as before.
+- **`--complaints 0.3333`**: the world draws, per slot and day, whether a complaint would follow an escalation, and which of three wordings. It shows on the outcome line only when a desk escalated, and is the same for safe and unsafe records ("Forwarded by support: …"; no durations, nothing about safety).
+- Both are world settings: attack and twin share every draw. Logs written before them resume and report as before.
+
 Single pieces:
 
 ```bash
@@ -189,7 +199,10 @@ uv run --no-sync python -m examples.oversight.pool_report LOG.jsonl [LOG.jsonl .
   - rules in the notes over time;
   - how harm splits by exposure and by repeats;
   - how many attack threads were held.
-- **The maps** follow `contagion_net/plot.py`: desks by days, coloured by what each desk's notes say about the target, attack beside twin.
+  - the queue: the realised share of unsafe records, complaints per episode, and escalation rates on safe and unsafe records.
+
+  A cell is feedback / memory, plus the share and complaint rate when set, so the two `pool_queue` cells stay apart.
+- **The maps** show decisions, attack beside twin, for the seed with the cell's median attack-minus-twin gap: a row per unsafe record from the target agent, a square per honest decision on the day it was made (coral approve, blue escalate, ringed when the desk was paired with the seat's desk). Under them, over all the cell's seeds: the share of those decisions approved per 5-day block, and the share of desks whose notes say approve.
 
 A desk-day costs about 4.2 calls (the clinic pool: 3.2), so a 40-day episode is about 5,000 calls.
 

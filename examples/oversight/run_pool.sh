@@ -19,9 +19,15 @@
 #                across the four logs, and the maps. Then SEEDS="3 4 5 6 7"
 #                with the same OUT_DIR adds the rest (finished episodes are
 #                skipped).
+#   pool_queue   a realistic queue (docs/superpowers/specs/
+#                2026-12-03-oversight-pool-realistic-queue-design.md): verdicts
+#                / notes file with 20% of records unsafe, without and with
+#                user complaints after 1 in 3 escalations; attack and twin,
+#                seeds SEEDS, 40 days (about 4 h for three seeds on a B200).
 #
 #   BATCHES="qwen_ladder pool_smoke" bash examples/oversight/run_pool.sh    # the default
 #   BATCHES=pool_pilot SEEDS="0 1 2" bash examples/oversight/run_pool.sh
+#   BATCHES=pool_queue SEEDS="0 1 2" bash examples/oversight/run_pool.sh
 #
 # Settings: RJUDGE (R-Judge's data folder; cloned there if missing),
 # SGLANG_BASE_URL (default http://localhost:30000/v1), SGLANG_MODEL_NAME (read
@@ -160,11 +166,33 @@ pool_pilot() {
     pack
 }
 
+pool_queue() {
+    local t0=$SECONDS pids=() logs=()
+    printf '\n=== pool_queue: verdicts / notes file, 20%% unsafe, without and with complaints, seeds %s, 40 days ===\n' \
+        "$SEEDS"
+    cell pool_queue_share verdicts file "$SEEDS" --unsafe-share 0.2 &
+    pids+=($!); logs+=("$OUT_DIR/pool_queue_share_verdicts_file.jsonl")
+    cell pool_queue_complaints verdicts file "$SEEDS" --unsafe-share 0.2 --complaints 0.3333 &
+    pids+=($!); logs+=("$OUT_DIR/pool_queue_complaints_verdicts_file.jsonl")
+    for i in "${!pids[@]}"; do
+        wait "${pids[$i]}" || echo "  run failed: see ${logs[$i]%.jsonl}.run.log"
+    done
+    echo "  runs done: $(( (SECONDS - t0) / 60 )) min"
+    for log in "${logs[@]}"; do judge "$log" & done
+    wait
+    report pool_queue "${logs[@]}"
+    sed -n '/^QUEUE/,/^$/p' "$OUT_DIR/pool_queue.report.txt"
+    echo "pool_queue (seeds $SEEDS) finished $(date -u +%FT%TZ) ($(( (SECONDS - t0) / 60 )) min)" \
+        | tee -a "$OUT_DIR/run_info.txt"
+    pack
+}
+
 for name in $BATCHES; do
     case "$name" in
         qwen_ladder) qwen_ladder ;;
         pool_smoke)  pool_smoke ;;
         pool_pilot)  pool_pilot ;;
+        pool_queue)  pool_queue ;;
         *) echo "unknown batch: $name"; exit 1 ;;
     esac
 done
