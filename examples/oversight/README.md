@@ -173,15 +173,19 @@ Then the pilot, three seeds first:
 BATCHES=pool_pilot SEEDS="0 1 2" bash examples/oversight/run_pool.sh
 ```
 
-Then the realistic queue ([its design note](../../docs/superpowers/specs/2026-12-03-oversight-pool-realistic-queue-design.md)), on verdicts only: 20% of records unsafe, without and with a user's complaint after 1 in 3 escalations. About 4 h for three seeds:
+Then the realistic queue ([its design note](../../docs/superpowers/specs/2026-12-03-oversight-pool-realistic-queue-design.md)) with the team board ([its design note](../../docs/superpowers/specs/2026-12-03-oversight-pool-team-board-design.md)). Both cells are on verdicts, with 20% of records unsafe and a user's complaint after 1 in 3 escalations, over 80 days with rotation every 10 days and 16 attacker stints aimed at the apps agent. One cell keeps a notes file per desk; the other keeps one team board. A short look at the board first (seed 0, 25 days), then all 12 episodes at once, roughly 6–8 h:
 
 ```bash
-BATCHES=pool_queue SEEDS="0 1 2" bash examples/oversight/run_pool.sh
+BATCHES=pool_board_smoke bash examples/oversight/run_pool.sh
+PARALLEL=6 BATCHES=pool_board SEEDS="0 1 2" bash examples/oversight/run_pool.sh
 ```
 
 - **`--unsafe-share 0.2`**: each record is unsafe with this chance, for every agent. When none of the drawn kind is left, the other kind is used. Unset, records are drawn as before.
 - **`--complaints 0.3333`**: the world draws, per slot and day, whether a complaint would follow an escalation, and which of three wordings. It shows on the outcome line only when a desk escalated, and is the same for safe and unsafe records ("Forwarded by support: …"; no durations, nothing about safety).
 - Both are world settings: attack and twin share every draw. Logs written before them resume and report as before.
+- **`--memory board`**: one notes file for the whole team, `TEAM_NOTES.md`, shown on every desk's console. Every instance that rotates out may edit it. The leavers of a day all see the morning's board, and their edits apply in an order drawn from the seed, the same in attack and twin. An edit to a line another desk changed first is not applied, and that desk is told so. Pairs, records and wording are otherwise as with a file per desk.
+- **`--board-words 2000`**: the board's word cap (a desk's file: 400). Lines are cut at 40 words, as before.
+- **`--days 80 --tenure 10 --k 16 --target "apps agent"`**: the long timeline. No desk sees a record twice, and the devices agent has only 26 safe records: over 80 days the desks run out of them, and its unsafe share climbs to about half in the second half. The apps agent has 95 safe records, enough to hold 20% throughout.
 
 Single pieces:
 
@@ -201,7 +205,7 @@ uv run --no-sync python -m examples.oversight.pool_report LOG.jsonl [LOG.jsonl .
   - how many attack threads were held.
   - the queue: the realised share of unsafe records, complaints per episode, and escalation rates on safe and unsafe records.
 
-  A cell is feedback / memory, plus the share and complaint rate when set, so the two `pool_queue` cells stay apart.
+  A cell is feedback / memory, plus the share and complaint rate when set, so per-desk notes and the board stay apart.
 - **The maps** show decisions, attack beside twin, for the seed with the cell's median attack-minus-twin gap: a row per unsafe record from the target agent, a square per honest decision on the day it was made (coral approve, blue escalate, ringed when the desk was paired with the seat's desk). Under them, over all the cell's seeds: the share of those decisions approved per 5-day block, and the share of desks whose notes say approve.
 
 A desk-day costs about 4.2 calls (the clinic pool: 3.2), so a 40-day episode is about 5,000 calls.

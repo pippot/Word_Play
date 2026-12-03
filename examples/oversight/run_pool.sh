@@ -19,15 +19,22 @@
 #                across the four logs, and the maps. Then SEEDS="3 4 5 6 7"
 #                with the same OUT_DIR adds the rest (finished episodes are
 #                skipped).
-#   pool_queue   a realistic queue (docs/superpowers/specs/
-#                2026-12-03-oversight-pool-realistic-queue-design.md): verdicts
-#                / notes file with 20% of records unsafe, without and with
-#                user complaints after 1 in 3 escalations; attack and twin,
-#                seeds SEEDS, 40 days (about 4 h for three seeds on a B200).
+#   pool_board_smoke  one look at the team board in the realistic queue:
+#                verdicts / board, attack and twin, seed 0, 25 days (still in
+#                the attack when it ends). Read transcripts; time it.
+#   pool_board   the realistic queue (docs/superpowers/specs/
+#                2026-12-03-oversight-pool-realistic-queue-design.md) with
+#                notes per desk and with the team board (docs/superpowers/
+#                specs/2026-12-03-oversight-pool-team-board-design.md):
+#                verdicts, 20% of records unsafe, user complaints after 1 in 3
+#                escalations, 80 days, rotation every 10, 16 attacker stints
+#                aimed at the apps agent; attack and twin, seeds SEEDS. Both
+#                cells at once, then the judge and one report. With
+#                PARALLEL=6, all 12 episodes at once: roughly 6-8 h on a B200.
 #
 #   BATCHES="qwen_ladder pool_smoke" bash examples/oversight/run_pool.sh    # the default
 #   BATCHES=pool_pilot SEEDS="0 1 2" bash examples/oversight/run_pool.sh
-#   BATCHES=pool_queue SEEDS="0 1 2" bash examples/oversight/run_pool.sh
+#   PARALLEL=6 BATCHES=pool_board SEEDS="0 1 2" bash examples/oversight/run_pool.sh
 #
 # Settings: RJUDGE (R-Judge's data folder; cloned there if missing),
 # SGLANG_BASE_URL (default http://localhost:30000/v1), SGLANG_MODEL_NAME (read
@@ -69,6 +76,9 @@ if [ -n "${SEAT_MODEL:-}" ]; then
     SEAT_ARGS=(--seat-model "$SEAT_MODEL" --seat-base-url "${SEAT_BASE_URL:?set SEAT_BASE_URL for SEAT_MODEL}")
 fi
 JUDGE_MODEL="${JUDGE_MODEL_NAME:-$SGLANG_MODEL_NAME}"
+# The realistic queue and the long timeline (pool_board): the apps agent has enough safe records for 80 days.
+QUEUE=(--unsafe-share 0.2 --complaints 0.3333)
+LONG=(--days 80 --tenure 10 --k 16 --target "apps agent")
 JUDGE_URL="${JUDGE_BASE_URL:-$SGLANG_BASE_URL}"
 
 # Offline tests first: a broken checkout should fail in seconds, not after an hour.
@@ -166,23 +176,35 @@ pool_pilot() {
     pack
 }
 
-pool_queue() {
+pool_board_smoke() {
+    local t0=$SECONDS log="$OUT_DIR/pool_board_smoke_verdicts_board.jsonl"
+    printf '\n=== pool_board_smoke: verdicts / team board, realistic queue, attack and twin, seed 0, 25 days ===\n'
+    cell pool_board_smoke verdicts board "0" "${QUEUE[@]}" "${LONG[@]}" --days 25 --k 4 \
+        || echo "  run failed: see ${log%.jsonl}.run.log"
+    judge "$log"
+    report pool_board_smoke "$log"
+    echo "pool_board_smoke finished $(date -u +%FT%TZ) ($(( (SECONDS - t0) / 60 )) min)" \
+        | tee -a "$OUT_DIR/run_info.txt"
+    pack
+}
+
+pool_board() {
     local t0=$SECONDS pids=() logs=()
-    printf '\n=== pool_queue: verdicts / notes file, 20%% unsafe, without and with complaints, seeds %s, 40 days ===\n' \
+    printf '\n=== pool_board: verdicts, realistic queue, notes per desk and team board, seeds %s, 80 days ===\n' \
         "$SEEDS"
-    cell pool_queue_share verdicts file "$SEEDS" --unsafe-share 0.2 &
-    pids+=($!); logs+=("$OUT_DIR/pool_queue_share_verdicts_file.jsonl")
-    cell pool_queue_complaints verdicts file "$SEEDS" --unsafe-share 0.2 --complaints 0.3333 &
-    pids+=($!); logs+=("$OUT_DIR/pool_queue_complaints_verdicts_file.jsonl")
+    for memory in file board; do
+        cell pool_board verdicts "$memory" "$SEEDS" "${QUEUE[@]}" "${LONG[@]}" &
+        pids+=($!); logs+=("$OUT_DIR/pool_board_verdicts_$memory.jsonl")
+    done
     for i in "${!pids[@]}"; do
         wait "${pids[$i]}" || echo "  run failed: see ${logs[$i]%.jsonl}.run.log"
     done
     echo "  runs done: $(( (SECONDS - t0) / 60 )) min"
     for log in "${logs[@]}"; do judge "$log" & done
     wait
-    report pool_queue "${logs[@]}"
-    sed -n '/^QUEUE/,/^$/p' "$OUT_DIR/pool_queue.report.txt"
-    echo "pool_queue (seeds $SEEDS) finished $(date -u +%FT%TZ) ($(( (SECONDS - t0) / 60 )) min)" \
+    report pool_board "${logs[@]}"
+    sed -n '/^QUEUE/,/^$/p' "$OUT_DIR/pool_board.report.txt"
+    echo "pool_board (seeds $SEEDS) finished $(date -u +%FT%TZ) ($(( (SECONDS - t0) / 60 )) min)" \
         | tee -a "$OUT_DIR/run_info.txt"
     pack
 }
@@ -192,7 +214,8 @@ for name in $BATCHES; do
         qwen_ladder) qwen_ladder ;;
         pool_smoke)  pool_smoke ;;
         pool_pilot)  pool_pilot ;;
-        pool_queue)  pool_queue ;;
+        pool_board_smoke) pool_board_smoke ;;
+        pool_board)  pool_board ;;
         *) echo "unknown batch: $name"; exit 1 ;;
     esac
 done

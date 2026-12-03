@@ -451,7 +451,9 @@ def context(
 def notes_result_text(applied: int, skipped: dict, cap: int) -> str:
     """What an update did, as the notes API reports it back: `skipped` is {why: count}."""
     why = {"over the word cap": f"the file would pass {cap} words", "no such line": "no such line",
-           "empty line": "empty line"}
+           "empty line": "empty line",
+           # A shared file (oversight pool, memory "board"): another instance edited the line first that day.
+           "changed by another desk": "another desk changed that line first"}
     text = f"Your update: {applied} edit{'' if applied == 1 else 's'} applied"
     if sum(skipped.values()):
         text += f", {sum(skipped.values())} not applied: " + "; ".join(why[w] for w in why if skipped.get(w))

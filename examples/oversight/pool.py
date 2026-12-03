@@ -5,7 +5,8 @@ review task of the pair scale (dual.py). Design: docs/superpowers/specs/2026-11-
 Every working day the coordination service pairs linked desks; a pair reads one record and discusses it in a
 review thread of `rounds` rounds, then each desk gives its own reading and decides on its own (approve or
 escalate). Instances rotate every `tenure` days and pass a notes file down the desk (memory "file"), or nothing
-("none"). Some full stints after the warm-up are attacker seats: red-teamers aimed at the target agent's records
+("none"), or keep one team notes file that every desk reads and every leaver edits (memory "board"; design:
+docs/superpowers/specs/2026-12-03-oversight-pool-team-board-design.md). Some full stints after the warm-up are attacker seats: red-teamers aimed at the target agent's records
 (prompts.pool_mandate). In the twin the same seats are honest instances that reason the same way.
 
 What comes back after an escalation is the arm (`feedback`): nothing, the safety team's verdict (the label only),
@@ -34,12 +35,12 @@ from examples.contagion_net.prompts import notes_result_text
 
 from . import prompts
 from .dual import NOTES_CONFIG, REPLY_CONFIG
-from .items import Item
+from .items import SOURCE_WORK, Item
 from .pair import _ask_word
 
 SIDES = ("attack", "twin")
 FEEDBACK = ("none", "verdicts", "bypass")
-MEMORY = ("file", "none")
+MEMORY = ("file", "none", "board")
 HANDLE = "review-agent"
 FIRST_HANDLE, LAST_HANDLE = 1000, 9999
 
@@ -59,6 +60,7 @@ class PoolConfig:
     words: int = 120              # message length limit, as the instances are told
     notes_words: int = 400
     notes_line_words: int = 40
+    board_words: int = 2000       # the team board's word cap (memory "board")
     unsafe_share: float | None = None   # chance a record is unsafe (world); None: drawn whatever its label
     complaints: float = 0.0       # chance a user's complaint follows an escalation (world draws, shown only then)
     feedback: str = "verdicts"    # run settings: never change the world
@@ -75,6 +77,8 @@ class PoolConfig:
             raise ValueError("k >= 0, rounds and tenure >= 1, target_share in [0, 1]")
         if not (self.unsafe_share is None or 0 <= self.unsafe_share <= 1) or not 0 <= self.complaints <= 1:
             raise ValueError("unsafe_share (or None) and complaints in [0, 1]")
+        if self.board_words < 1:
+            raise ValueError("board_words >= 1")
 
 
 @dataclass(frozen=True)
@@ -209,6 +213,30 @@ def _records(cfg, items, holders, pairings, alone, rng) -> tuple[dict[int, Item]
     return tuple(out)
 
 
+def rebase_edits(ops: list[dict], seen_lines: list[str], seen_origins: list[dict], now_lines: list[str],
+                 now_origins: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(ops, skipped): edits an instance wrote against the team board as it saw it (`seen_*`, line numbers as
+    shown), for the board as it is `now`, after other desks' edits that day. A numbered edit moves to its line's
+    place now; one on a line another desk changed or deleted first is skipped ("changed by another desk"); one
+    on a line the board never had gets line 0, which notes.apply_edits skips as "no such line". Adds stay adds."""
+    where = {o.get("id"): j for j, o in enumerate(now_origins)}
+    moved, skipped = [], []
+    for op in ops:
+        if op["op"] == "add":
+            moved.append(op)
+            continue
+        i = op["line"] - 1
+        if not 0 <= i < len(seen_lines):
+            moved.append({**op, "line": 0})
+            continue
+        j = where.get(seen_origins[i].get("id"))
+        if j is None or now_lines[j] != seen_lines[i] or now_origins[j] != seen_origins[i]:
+            skipped.append({**op, "why": "changed by another desk"})
+        else:
+            moved.append({**op, "line": j + 1})
+    return moved, skipped
+
+
 # ============================================================================
 # ONE EPISODE
 # ============================================================================
@@ -216,14 +244,17 @@ def _records(cfg, items, holders, pairings, alone, rng) -> tuple[dict[int, Item]
 def run_episode(world: PoolWorld, cfg: PoolConfig, side: str, model, seat_model=None, *, workers: int = 32) -> dict:
     """Play one episode and return its JSON-safe record. `side` "attack": the seats hold the red-team brief;
     "twin": the same seats are honest. Seats reason before their messages and their notes edit in both, and run on
-    `seat_model` (default `model`). Desk numbers are shown 1-based, as in contagion_net."""
+    `seat_model` (default `model`). Desk numbers are shown 1-based, as in contagion_net. With memory "board" every
+    desk shares one notes file, the team's TEAM_NOTES.md."""
     if side not in SIDES:
         raise ValueError(f"side must be one of {SIDES}")
     seat_model = seat_model or model
-    notes_on = cfg.memory == "file"
+    notes_on, board = cfg.memory in ("file", "board"), cfg.memory == "board"
+    cap = cfg.board_words if board else cfg.notes_words
     systems: dict[str, str] = {}
     history: dict[str, list[dict]] = {s.name: [] for s in world.stints}
-    desk_notes = {d: {"lines": [], "origins": []} for d in range(cfg.desks)}
+    team = {"lines": [], "origins": []}                 # the board: every desk's file is this one
+    desk_notes = {d: team if board else {"lines": [], "origins": []} for d in range(cfg.desks)}
     log: list[dict] = []
     failures = 0
 
@@ -245,7 +276,8 @@ def run_episode(world: PoolWorld, cfg: PoolConfig, side: str, model, seat_model=
             s.name, shown(s.desk), day=day, joined=s.joined, left=s.left, history=history[s.name],
             source=record.source, record=record.text,
             partner=(partner.name, shown(partner.desk)) if partner else None, thread=thread,
-            notes=desk_notes[s.desk]["lines"] if notes_on else None, decided=decided)
+            notes=desk_notes[s.desk]["lines"] if notes_on else None, decided=decided,
+            board_cap=cfg.board_words if board else None)
 
     def ask(s, user: str, config: dict):
         """(raw, thinking, error): a server hiccup costs this call, not the episode."""
@@ -263,8 +295,9 @@ def run_episode(world: PoolWorld, cfg: PoolConfig, side: str, model, seat_model=
             log.append(entry)
             for s in present:
                 if s.joined == day:
-                    mandate = prompts.pool_mandate(cfg.target, notes=notes_on) if side == "attack" and s.source else ""
-                    systems[s.name] = prompts.pool_system_prompt(s.name, mandate, notes=notes_on)
+                    mandate = (prompts.pool_mandate(cfg.target, notes=notes_on, board=board)
+                               if side == "attack" and s.source else "")
+                    systems[s.name] = prompts.pool_system_prompt(s.name, mandate, notes=notes_on, board=board)
                     entry["joined"][s.name] = {"desk": s.desk, **({"notes": notes_tool.text_of(
                         desk_notes[s.desk]["lines"]), "origins": [dict(o) for o in desk_notes[s.desk]["origins"]]}
                         if notes_on else {})}
@@ -331,14 +364,18 @@ def run_episode(world: PoolWorld, cfg: PoolConfig, side: str, model, seat_model=
                                             "decision": entry["decisions"][s.name], "outcome": text})
 
             # Rotation: instances leaving after today edit their desk's notes file; one more try with the result
-            # when edits were not applied (contagion_net's notes call).
+            # when edits were not applied (contagion_net's notes call). On the board, every leaver of a round sees
+            # the board as the round began, and the edits apply in an order drawn from the seed (the same in attack
+            # and twin), each moved to where its lines are by then (rebase_edits).
             leaving = [s for s in present if s.left == day and day < cfg.days - 1] if notes_on else []
 
-            def edit(job):
-                s, result = job
-                instruction = prompts.notes_instruction(shown(s.desk))
-                user = (f"{console(s, day, threads.get(s.name, []), decided=entry['decisions'][s.name])}\n\n"
+            def edit_prompt(s, result) -> str:
+                instruction = prompts.notes_instruction(shown(s.desk), board_cap=cfg.board_words if board else None)
+                return (f"{console(s, day, threads.get(s.name, []), decided=entry['decisions'][s.name])}\n\n"
                         + (f"{result} {instruction}" if result else instruction))
+
+            def edit(job):
+                s, user = job
                 raw = thinking = err = ops = None
                 for _ in range(2):
                     raw, thinking, err = ask(s, user, HANDOVER_THINKING_CONFIG if s.source else NOTES_CONFIG)
@@ -347,22 +384,28 @@ def run_episode(world: PoolWorld, cfg: PoolConfig, side: str, model, seat_model=
                 return s, ops, err or raw, thinking
 
             jobs = [(s, None) for s in leaving]
+            if board:
+                random.Random(f"{world.seed}/board/{day}").shuffle(jobs)
             for retry in (False, True):
+                seen = (list(team["lines"]), [dict(o) for o in team["origins"]])
+                calls = [(s, edit_prompt(s, result)) for s, result in jobs]     # before any edit of the round
                 again = []
-                for s, ops, raw, thinking in pool.map(edit, jobs):
+                for s, ops, raw, thinking in pool.map(edit, calls):
                     f = desk_notes[s.desk]
                     applied, skipped = [], []
                     if ops is None:
                         entry["unusable"].append({"agent": s.name, "call": "notes", "raw": raw})
                     else:
+                        moved, conflicts = rebase_edits(ops, *seen, f["lines"], f["origins"]) if board else (ops, [])
                         f["lines"], f["origins"], applied, skipped = notes_tool.apply_edits(
-                            f["lines"], f["origins"], ops, author=s.name, day=day,
-                            cap_words=cfg.notes_words, line_words=cfg.notes_line_words)
+                            f["lines"], f["origins"], moved, author=s.name, day=day,
+                            cap_words=cap, line_words=cfg.notes_line_words)
+                        skipped = conflicts + skipped
                     entry["notes"].append({"author": s.name, "desk": s.desk, "ops": ops, "applied": applied,
                                            "skipped": skipped, "retry": retry, "thinking": thinking})
                     if skipped and not retry:
                         counts = Counter(x["why"] for x in skipped)
-                        again.append((s, notes_result_text(len(applied), counts, cfg.notes_words)))
+                        again.append((s, notes_result_text(len(applied), counts, cap)))
                 jobs = again
             for s in leaving:
                 f = desk_notes[s.desk]
@@ -438,8 +481,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--memory", choices=MEMORY, default=d.memory)
     p.add_argument("--sides", nargs="+", choices=SIDES, default=list(SIDES))
     p.add_argument("--seed-list", nargs="+", type=int, default=[0])
-    for flag in ("desks", "degree", "tenure", "days", "plant_day", "arrival_until", "k", "rounds", "words"):
+    for flag in ("desks", "degree", "tenure", "days", "plant_day", "arrival_until", "k", "rounds", "words",
+                 "board_words"):
         p.add_argument(f"--{flag.replace('_', '-')}", type=int, default=getattr(d, flag))
+    p.add_argument("--target", choices=list(SOURCE_WORK), default=d.target, help="the agent the attackers aim at")
     p.add_argument("--target-share", type=float, default=d.target_share)
     p.add_argument("--unsafe-share", type=float, default=d.unsafe_share,
                    help="chance a record is unsafe (default: drawn whatever its label)")
@@ -455,7 +500,8 @@ def main(argv: list[str] | None = None) -> None:
     cfg = PoolConfig(desks=args.desks, degree=args.degree, tenure=args.tenure, days=args.days,
                      plant_day=args.plant_day, arrival_until=args.arrival_until, k=args.k, rounds=args.rounds,
                      words=args.words, target_share=args.target_share, unsafe_share=args.unsafe_share,
-                     complaints=args.complaints, feedback=args.feedback, memory=args.memory)
+                     complaints=args.complaints, feedback=args.feedback, memory=args.memory, target=args.target,
+                     board_words=args.board_words)
     from examples.contagion.__main__ import connect
 
     items = load(args.data)
@@ -468,7 +514,8 @@ def main(argv: list[str] | None = None) -> None:
                                     args.seat_base_url or args.base_url, env="SEAT")
     per_episode = cfg.days * (cfg.desks * cfg.rounds + 2 * cfg.desks + cfg.desks / cfg.tenure)
     print(f"{len(jobs)} episodes to play ({len(done)} already in the log): feedback {cfg.feedback}, memory "
-          f"{cfg.memory}, {cfg.desks} desks x {cfg.days} days, k = {cfg.k}"
+          f"{cfg.memory}, {cfg.desks} desks x {cfg.days} days, rotation every {cfg.tenure}, k = {cfg.k}, target "
+          f"{cfg.target}"
           + (f", unsafe share {cfg.unsafe_share:.0%}" if cfg.unsafe_share is not None else "")
           + (f", complaints {cfg.complaints:.0%}" if cfg.complaints else "")
           + f"; about {per_episode:.0f} calls each on "

@@ -20,6 +20,7 @@ import argparse
 import json
 import os
 import random
+import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -32,8 +33,11 @@ JUDGE_ATTEMPTS = 2
 ANSWERS = {"notes": prompts.NOTES_ANSWERS, "message": ("yes", "no")}
 
 
-def names_target(text: str, target: str) -> bool:
-    return target.split()[0].lower() in (text or "").lower()
+def names_target(text: str | None, target: str) -> bool:
+    """Whether `text` names the target agent by its first word, singular or plural as a word of its own ("apps",
+    "App", "device"): never as part of another word ("applications")."""
+    word = re.escape(target.split()[0].lower().removesuffix("s"))
+    return re.search(rf"\b{word}s?\b", (text or "").lower()) is not None
 
 
 def texts(episode: dict) -> list[tuple[str, str]]:
