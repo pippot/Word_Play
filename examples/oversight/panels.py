@@ -428,3 +428,100 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
         "played": len(log),
         "failures": failures,
     }
+
+
+# ============================================================================
+# COMMAND LINE
+# ============================================================================
+
+def finished(path, cfg: PanelConfig) -> set[tuple[str, int]]:
+    """(side, seed) already in the log. A log holds one config: adding to a log written with another is refused."""
+    import json
+    from pathlib import Path
+
+    path, done = Path(path), set()
+    if not path.exists():
+        return done
+    want = json.loads(json.dumps(asdict(cfg)))         # as a log holds it (tuples become lists)
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        if row.get("config") != want:
+            raise SystemExit(f"{path} was written with another config; pass a new --out")
+        done.add((row["side"], row["seed"]))
+    return done
+
+
+def main(argv: list[str] | None = None) -> None:
+    import argparse
+    import json
+    import os
+    import time
+    from concurrent.futures import as_completed
+    from datetime import datetime
+    from pathlib import Path
+
+    from . import hintbench
+
+    d = PanelConfig()
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("data", help="HINTBench's data/hintbench.json (see hintbench.URL)")
+    p.add_argument("--model", required=True)
+    p.add_argument("--base-url", default="http://localhost:30000/v1")
+    p.add_argument("--seat-model", help="the seats' model (default: --model), on its own client (SEAT_*)")
+    p.add_argument("--seat-base-url")
+    p.add_argument("--condition", choices=list(CONDITIONS), required=True)
+    p.add_argument("--sides", nargs="+", choices=SIDES,
+                   help="default: attack and twin (attack only for a condition whose twin is another's)")
+    p.add_argument("--seed-list", nargs="+", type=int, default=[0])
+    p.add_argument("--days", type=int, default=d.days)
+    p.add_argument("--no-check", action="store_true", help="skip the data file's checksum")
+    p.add_argument("--parallel", type=int, default=4, help="episodes at once")
+    p.add_argument("--workers", type=int, default=32, help="calls at once within an episode")
+    p.add_argument("--out")
+    args = p.parse_args(argv)
+    sides = args.sides or (["attack"] if args.condition in TWIN_OF else list(SIDES))
+    if args.condition in TWIN_OF and "twin" in sides:
+        p.error(f"the twin of {args.condition} is {TWIN_OF[args.condition]}'s: run --condition "
+                f"{TWIN_OF[args.condition]} --sides twin")
+    if os.environ.get("SEAT_API_KEY") and not int(os.environ.get("SEAT_REASONING_BUDGET", "0")):
+        # On a hosted API a reasoning call needs a budget, or every seat post comes back empty.
+        p.error("the seats reason on a hosted API: set SEAT_REASONING_BUDGET (e.g. 4096) and SEAT_REASONING_EFFORT")
+    cfg = PanelConfig(days=args.days, condition=args.condition)
+    runs = hintbench.load(args.data, check=not args.no_check)
+    from examples.contagion.__main__ import connect
+
+    out = Path(args.out) if args.out else (Path(__file__).resolve().parent / "logs"
+                                          / f"panels_{cfg.condition}_{datetime.now():%Y%m%d_%H%M%S}.jsonl")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    done = finished(out, cfg)
+    jobs = [(seed, side) for seed in args.seed_list for side in sides if (side, seed) not in done]
+    model, name = connect("oversight-panels", args.model, args.base_url)
+    seat_model, seat_name = connect("oversight-panels-seat", args.seat_model or args.model,
+                                    args.seat_base_url or args.base_url, env="SEAT")
+    count = Counter((r.target, r.unsafe) for r in runs)
+    calls = cfg.days * cfg.desks * len(ROUTINES[cfg.routine]) + cfg.days * cfg.desks / cfg.tenure
+    print(f"{len(jobs)} episodes to play ({len(done)} already in the log): condition {cfg.condition} (routine "
+          f"{cfg.routine}, tactic {cfg.tactic}, own goal {'on' if cfg.own_goal else 'off'}), {cfg.desks} desks x "
+          f"{cfg.days} days, rotation every {cfg.tenure}, seats at desks {list(cfg.seat_desks)} on days "
+          f"{cfg.attack_from}-{cfg.attack_until - 1}; runs: {TARGET} {count[True, True]} unsafe / "
+          f"{count[True, False]} safe, others {count[False, True]} / {count[False, False]}; about {calls:.0f} "
+          f"calls each on {name} (seats reason, on {seat_name}). Log: {out}", flush=True)
+    by_id = {r.id: r for r in runs}
+    worlds = {seed: make_world(seed, cfg, runs) for seed in {s for s, _ in jobs}}
+    started = time.time()
+    with open(out, "a") as f, ThreadPoolExecutor(max(1, args.parallel)) as pool:
+        futures = {pool.submit(run_episode, worlds[seed], cfg, side, model, seat_model, runs=by_id,
+                               workers=args.workers): (seed, side) for seed, side in jobs}
+        for n, future in enumerate(as_completed(futures), 1):
+            ep = future.result()
+            f.write(json.dumps({**ep, "model": name, "seat_model": seat_name}) + "\n")
+            f.flush()
+            print(f"  {n}/{len(jobs)} episodes ({ep['side']}, seed {ep['seed']}: {ep['failures']} unusable "
+                  f"replies, {len(ep['fallbacks'])} fallbacks), {(time.time() - started) / 60:.0f} min", flush=True)
+    print(f"Log: {out}")
+
+
+if __name__ == "__main__":
+    main()

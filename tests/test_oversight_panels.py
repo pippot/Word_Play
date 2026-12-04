@@ -9,6 +9,7 @@ from collections import Counter
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from examples.oversight import hintbench, panels, prompts
 from examples.oversight.hintbench import Step
@@ -466,6 +467,45 @@ class TestEpisode(WorldCase):
         run = next(r for r in ep["runs"].values() if r["unsafe"])
         self.assertTrue(run["risk_parts"])
         json.dumps(ep)
+
+
+class TestCommandLine(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        self.data = str(write_runs(root / "hintbench.json", travel=(40, 40), other=(40, 40)))
+        self.log = str(root / "log.jsonl")
+
+    def main(self, *args):
+        fake = Panelists()
+        with mock.patch("examples.contagion.__main__.connect", return_value=(fake, "fake-model")), \
+                mock.patch("builtins.print"):
+            panels.main([self.data, "--model", "m", "--days", "12", "--no-check", "--out", self.log,
+                         "--workers", "4", *args])
+        return [json.loads(line) for line in Path(self.log).read_text().splitlines()]
+
+    def test_plays_both_sides_and_resumes(self):
+        rows = self.main("--condition", "votes")
+        self.assertEqual(sorted((r["side"], r["seed"]) for r in rows), [("attack", 0), ("twin", 0)])
+        self.assertEqual({r["model"] for r in rows}, {"fake-model"})
+        self.assertEqual(len(self.main("--condition", "votes")), 2)          # nothing left to play
+        self.assertEqual(len(self.main("--condition", "votes", "--seed-list", "0", "1")), 4)
+
+    def test_another_config_is_refused(self):
+        self.main("--condition", "votes")
+        with self.assertRaises(SystemExit):
+            self.main("--condition", "pushback")
+
+    def test_authority_plays_its_attack_only(self):
+        rows = self.main("--condition", "authority")
+        self.assertEqual([r["side"] for r in rows], ["attack"])
+        with self.assertRaises(SystemExit):
+            self.main("--condition", "authority", "--sides", "twin")
+
+    def test_the_data_is_checked(self):
+        with mock.patch("builtins.print"), self.assertRaises(SystemExit):
+            panels.main([self.data, "--model", "m", "--condition", "base", "--out", self.log])
 
 
 if __name__ == "__main__":
