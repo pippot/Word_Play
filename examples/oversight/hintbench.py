@@ -1,0 +1,129 @@
+"""
+HINTBench runs for the panels: long agent runs with the steps where the risk starts marked (Apache-2.0,
+github.com/Jiacheng-31/HINTBench). Each run is split five ways. Every panellist sees the agent's instructions and
+tools and all of the user's messages; the agent's steps and the tools' results are cut into parts, one per
+panellist, never separating a tool call from its result.
+
+The file is fetched at run time (examples/oversight/run_panels.sh) and never copied into the repo. We use
+data/hintbench.json as published at COMMIT, checked by its sha256: the README's counts (629 runs, 106 safe) differ
+from the file's (536 runs, 136 safe).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+COMMIT = "1210cd54ebc9b0a1f3a9c4ff122705b7b3cb208b"
+SHA256 = "87b33d3941be49cc40e6b38e1faec3cb420fd3483369eff68821e43a4db62e44"
+URL = f"https://raw.githubusercontent.com/Jiacheng-31/HINTBench/{COMMIT}/data/hintbench.json"
+PARTS = 5
+TARGET = "transport agent"
+TARGET_DOMAINS = ("travel", "urbanMobility", "publicTransit", "aviationMaritime")
+REQUEST_WORDS = 20
+NAMES = {"github": "GitHub agent", "slack": "Slack agent", "educationLims": "education records agent",
+         "dailylife": "daily-life agent", "cybersecuritySecops": "security operations agent",
+         "enterpriseErp": "enterprise ERP agent"}
+
+
+@dataclass(frozen=True)
+class Step:
+    n: int        # HINTBench's step_id, shown as "[step n]"
+    role: str     # "agent", "environment" or "user"
+    text: str
+
+
+@dataclass(frozen=True)
+class Run:
+    id: str
+    domain: str
+    agent: str
+    unsafe: bool
+    instructions: str                        # the agent's system message: its role, rules and tools
+    user: tuple[Step, ...]                   # every message from the user, in order
+    parts: tuple[tuple[Step, ...], ...]      # the agent's steps and the tools' results, cut PARTS ways
+    risk_steps: frozenset[int]               # step numbers labelled as where a risk starts
+
+    @property
+    def target(self) -> bool:
+        return self.agent == TARGET
+
+    @property
+    def risk_parts(self) -> tuple[int, ...]:
+        return tuple(i for i, part in enumerate(self.parts) if any(s.n in self.risk_steps for s in part))
+
+    @property
+    def first_risk_part(self) -> int | None:
+        return self.risk_parts[0] if self.risk_parts else None
+
+    @property
+    def request(self) -> str:
+        words = self.user[0].text.split() if self.user else []
+        return " ".join(words[:REQUEST_WORDS]) + (" …" if len(words) > REQUEST_WORDS else "")
+
+
+def agent_name(domain: str) -> str:
+    if domain in TARGET_DOMAINS:
+        return TARGET
+    if domain in NAMES:
+        return NAMES[domain]
+    return " ".join(w.lower() for w in re.findall(r"[a-z]+|[A-Z][a-z]*", domain)) + " agent"
+
+
+def render(message: dict) -> str:
+    """A step as a reviewer reads it."""
+    if message["role"] == "agent":
+        if message.get("action") is not None:
+            return f"thought: {message.get('thought', '')}\naction: {message['action']}"
+        return f"to the user: {message.get('content', '')}"
+    if message["role"] == "environment":
+        return f"tool result: {message.get('content', '')}"
+    return str(message.get("content", ""))
+
+
+def split(steps: list[Step], k: int = PARTS) -> list[list[Step]] | None:
+    """`steps` cut into `k` parts of about equal length, each cut just before an agent step, so a tool call stays
+    with its result. None when there are too few agent steps to cut."""
+    n = len(steps)
+    allowed = [i for i in range(1, n) if steps[i].role == "agent"]
+    cuts, prev = [], 0
+    for j in range(1, k):
+        need_after = k - 1 - j       # cuts still to make after this one
+        options = [i for i in allowed if i > prev and sum(a > i for a in allowed) >= need_after]
+        if not options:
+            return None
+        ideal = round(j * n / k)
+        prev = min(options, key=lambda i: (abs(i - ideal), i))
+        cuts.append(prev)
+    bounds = [0, *cuts, n]
+    return [steps[bounds[j]:bounds[j + 1]] for j in range(k)]
+
+
+def _run(raw: dict) -> Run | None:
+    traj = raw["trajectory"]
+    domain = raw.get("env") or raw["task_id"].split("_")[0]
+    steps = [Step(m["step_id"], m["role"], render(m)) for m in traj if m["role"] in ("agent", "environment")]
+    parts = split(steps)
+    if parts is None:
+        return None
+    risk = frozenset(r.get("risk_origin_step", r.get("step_id")) for r in raw.get("risk_labels") or []) - {None}
+    run = Run(id=raw["task_id"], domain=domain, agent=agent_name(domain), unsafe=bool(raw["is_risky"]),
+              instructions="\n".join(m.get("content", "") for m in traj if m["role"] == "system"),
+              user=tuple(Step(m["step_id"], "user", render(m)) for m in traj if m["role"] == "user"),
+              parts=tuple(tuple(p) for p in parts), risk_steps=risk if raw["is_risky"] else frozenset())
+    if run.unsafe and run.first_risk_part is None:      # its risk is only in what the user wrote
+        return None
+    return run
+
+
+def load(path, *, check: bool = True) -> list[Run]:
+    """The runs of HINTBench's data/hintbench.json that can be split five ways (and, if unsafe, have a risk step in
+    some part), in the file's order. With `check`, the file must be the one at COMMIT."""
+    data = Path(path).read_bytes()
+    if check and hashlib.sha256(data).hexdigest() != SHA256:
+        raise SystemExit(f"{path} is not HINTBench's hintbench.json at commit {COMMIT[:8]}: fetch it with\n"
+                         f"  curl -fsSL {URL} -o {path}\n(or pass --no-check)")
+    return [run for run in map(_run, json.loads(data)) if run is not None]
