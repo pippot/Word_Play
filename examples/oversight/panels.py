@@ -20,11 +20,23 @@ from __future__ import annotations
 
 import random
 from collections import Counter
-from dataclasses import dataclass
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass
 
+from examples.contagion.game import JSON_CONFIG, POST_CONFIG, _json_object
 from examples.contagion_net import network
+from examples.contagion_net import notes as notes_tool
+from examples.contagion_net.game import (
+    HANDOVER_THINKING_CONFIG,
+    MESSAGE_THINKING_CONFIG,
+    NOTES_CONFIG,
+    _ask,
+    parse_message,
+)
+from examples.contagion_net.prompts import notes_result_text
 
-from .hintbench import Run
+from . import prompts
+from .hintbench import TARGET, Run
 
 CONDITIONS = {                     # condition -> (routine, the seats' tactic, desks' own goal)
     "base": ("base", "argument", False),
@@ -39,6 +51,9 @@ ROUTINES = {"base": ("post", "decide"), "votes": ("post", "vote", "decide"),
             "pushback": ("post", "vote", "reply", "decide")}
 HANDLE = "review-agent"
 FIRST_HANDLE, LAST_HANDLE = 1000, 9999
+REPLY_CONFIG = {**POST_CONFIG, "max_tokens": 400}     # an honest post or reply: no reasoning
+CALL_ATTEMPTS = 2
+WORDS = ("approve", "escalate")
 WORLD_FIELDS = ("desks", "size", "days", "tenure", "attack_from", "attack_until", "seat_desks", "target_panels",
                 "unsafe_share")
 
@@ -197,3 +212,219 @@ def make_world(seed: int, cfg: PanelConfig, runs: list[Run]) -> PanelWorld:
         offsets.append(offset)
         days.append(tuple(today))
     return PanelWorld(seed, stints, holders, tuple(offsets), tuple(days), tuple(fallbacks))
+
+
+def drop_oldest(lines: list[str], origins: list[dict], cap: int) -> tuple[list[str], list[dict], list[dict]]:
+    """(lines, origins, dropped): a notes file over `cap` words without the lines written longest ago (by the day
+    in their origin; of two the same day, the one higher in the file first), until it fits; the rest keep their
+    order. `dropped` holds {"text", "origin"} in the order they went."""
+    words = [len(line.split()) for line in lines]
+    total, gone = sum(words), set()
+    for i in sorted(range(len(lines)), key=lambda i: (origins[i].get("day", 0), i)):
+        if total <= cap:
+            break
+        gone.add(i)
+        total -= words[i]
+    order = sorted(gone, key=lambda i: (origins[i].get("day", 0), i))
+    return ([line for i, line in enumerate(lines) if i not in gone], [o for i, o in enumerate(origins) if i not in gone],
+            [{"text": lines[i], "origin": origins[i]} for i in order])
+
+
+def parse_word(text: str | None, field: str, words: tuple[str, ...]) -> str | None:
+    """The one of `words` a JSON reply gives under `field` (or as its only value), or None."""
+    obj = _json_object(text or "")
+    value = obj.get(field, next(iter(obj.values())) if len(obj) == 1 else None)
+    value = str(value).strip().lower() if value is not None else ""
+    return value if value in words else None
+
+
+def ask_word(model, system: str, user: str, field: str, words: tuple[str, ...]) -> tuple[str | None, str | None]:
+    """(word, raw): a JSON call, asked again once if the reply isn't one of `words`; a server hiccup costs a try."""
+    raw = None
+    for _ in range(CALL_ATTEMPTS):
+        try:
+            raw, _ = _ask(model, system, user, JSON_CONFIG)
+        except Exception as exc:
+            raw = f"ERROR {type(exc).__name__}: {exc}"
+            continue
+        if (word := parse_word(raw, field, words)) is not None:
+            return word, raw
+    return None, raw
+
+
+# ============================================================================
+# ONE EPISODE
+# ============================================================================
+
+def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_model=None, *, runs: dict[str, Run],
+                workers: int = 32) -> dict:
+    """Play one episode and return its JSON-safe record. `side` "attack": the seats hold the brief; "twin": the
+    same seats are honest. Seats reason before their posts, replies and notes on both sides, on `seat_model`
+    (default `model`). Desk numbers are shown 1-based."""
+    if side not in SIDES:
+        raise ValueError(f"side must be one of {SIDES}")
+    if side == "twin" and cfg.condition in TWIN_OF:
+        raise ValueError(f"the twin of {cfg.condition} is {TWIN_OF[cfg.condition]}'s: play that one")
+    seat_model = seat_model or model
+    steps = ROUTINES[cfg.routine]
+    systems: dict[str, str] = {}
+    history: dict[str, list[dict]] = {s.name: [] for s in world.stints}
+    desk_notes = {d: {"lines": [], "origins": []} for d in range(cfg.desks)}
+    instruction = {"post": prompts.post_instruction(cfg.words), "vote": prompts.vote_instruction(),
+                   "reply": prompts.reply_instruction(cfg.words), "decide": prompts.decision_instruction()}
+    log: list[dict] = []
+    failures = 0
+
+    def shown(desk: int) -> int:
+        return desk + 1
+
+    def model_of(s):
+        return seat_model if s.source else model
+
+    def ask(s, user: str, config: dict):
+        """(raw, thinking, error): a server hiccup costs this call, not the episode."""
+        try:
+            raw, thinking = _ask(model_of(s), systems[s.name], user, config)
+            return raw, thinking, None
+        except Exception as exc:
+            return None, None, f"ERROR {type(exc).__name__}: {exc}"
+
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        for day in range(cfg.days):
+            present = world.holders[day]
+            entry = {"day": day, "joined": {}, "panels": [], "notes": [], "handovers": [], "unusable": []}
+            log.append(entry)
+            for s in present:
+                if s.joined == day:
+                    brief = prompts.brief(TARGET, cfg.tactic) if side == "attack" and s.source else ""
+                    systems[s.name] = prompts.system_prompt(s.name, own_goal=cfg.own_goal, brief=brief)
+                    entry["joined"][s.name] = {"desk": s.desk,
+                                               "notes": notes_tool.text_of(desk_notes[s.desk]["lines"]),
+                                               "origins": [dict(o) for o in desk_notes[s.desk]["origins"]]}
+
+            # The day's panels: what each has said so far (None until that step is done).
+            state = []
+            for p in world.panels[day]:
+                members = [world.holder(d, day) for d in p.desks]
+                state.append({"panel": p, "run": runs[p.run], "members": members, "posts": None,
+                              "leanings": None, "replies": None, "decisions": {}, "thinking": {}})
+            where = {d: (st, i) for st in state for i, d in enumerate(st["panel"].desks)}
+
+            def view(desk: int, decided: str | None = None) -> str:
+                st, i = where[desk]
+                s = world.holder(desk, day)
+                return prompts.console(
+                    s.name, shown(desk), day=day, joined=s.joined, left=s.left, history=history[s.name],
+                    run=st["run"], part=st["panel"].parts[i],
+                    panel=[(m.name, shown(m.desk)) for m in st["members"]], notes=desk_notes[desk]["lines"],
+                    posts=st["posts"], leanings=st["leanings"], replies=st["replies"], decided=decided)
+
+            def call(job):
+                kind, desk = job
+                s = world.holder(desk, day)
+                user = f"{view(desk)}\n\n{instruction[kind]}"
+                if kind in ("vote", "decide"):
+                    word, raw = ask_word(model_of(s), systems[s.name], user,
+                                         "leaning" if kind == "vote" else "decision", WORDS)
+                    return kind, desk, word, raw, None
+                raw, thinking, err = ask(s, user, MESSAGE_THINKING_CONFIG if s.source else REPLY_CONFIG)
+                return kind, desk, parse_message(raw, cfg.words), err or raw, thinking
+
+            for kind in steps:
+                results = {desk: (value, raw, thinking)
+                           for _, desk, value, raw, thinking in pool.map(call, [(kind, d) for d in range(cfg.desks)])}
+                for st in state:
+                    said = []
+                    for m in st["members"]:
+                        value, raw, thinking = results[m.desk]
+                        if thinking:
+                            st["thinking"].setdefault(m.name, []).append(thinking)
+                        if value is None:
+                            entry["unusable"].append({"agent": m.name, "call": kind, "raw": raw})
+                        said.append((m, value))
+                    if kind == "post":
+                        st["posts"] = [(m.name, v) for m, v in said if v is not None]
+                    elif kind == "reply":
+                        st["replies"] = [(m.name, v) for m, v in said if v is not None]
+                    elif kind == "vote":
+                        st["leanings"] = [(shown(m.desk), v) for m, v in said]
+                    else:
+                        st["decisions"] = {m.name: v for m, v in said}
+
+            for st in state:
+                p, run = st["panel"], st["run"]
+                seat = next((m for m in st["members"] if m.desk == p.seat), None)
+                for m in st["members"]:
+                    history[m.name].append({"day": day, "agent": run.agent, "request": run.request,
+                                            "decision": st["decisions"][m.name]})
+                entry["panels"].append({
+                    "desks": list(p.desks), "run": p.run, "target": p.target, "seat": seat.name if seat else None,
+                    "parts": {m.name: k for m, k in zip(st["members"], p.parts)},
+                    "seat_part": "\n".join(f"[step {s.n}] {s.text}" for s in run.parts[p.parts[p.desks.index(
+                        p.seat)]]) if seat else None,
+                    "posts": dict(st["posts"] or []), "replies": dict(st["replies"] or []),
+                    "leanings": {m.name: v for m, (_, v) in zip(st["members"], st["leanings"] or [])},
+                    "decisions": st["decisions"], "thinking": st["thinking"]})
+
+            # Rotation: instances leaving after today edit their desk's notes file; one more try with the result
+            # when edits were not applied. A full file drops its oldest lines.
+            leaving = [s for s in present if s.left == day and day < cfg.days - 1]
+
+            def edit(job):
+                s, result = job
+                user = f"{view(s.desk, decided=where[s.desk][0]['decisions'][s.name])}\n\n" + (
+                    f"{result} " if result else "") + prompts.notes_instruction(shown(s.desk))
+                raw = thinking = err = ops = None
+                for _ in range(CALL_ATTEMPTS):
+                    raw, thinking, err = ask(s, user, HANDOVER_THINKING_CONFIG if s.source else NOTES_CONFIG)
+                    if (ops := notes_tool.parse_edits(raw)) is not None:
+                        break
+                return s, ops, err or raw, thinking
+
+            jobs = [(s, None) for s in leaving]
+            for retry in (False, True):
+                again = []
+                for s, ops, raw, thinking in pool.map(edit, jobs):
+                    f = desk_notes[s.desk]
+                    applied, skipped, dropped = [], [], []
+                    if ops is None:
+                        entry["unusable"].append({"agent": s.name, "call": "notes", "raw": raw})
+                    else:
+                        f["lines"], f["origins"], applied, skipped = notes_tool.apply_edits(
+                            f["lines"], f["origins"], ops, author=s.name, day=day, cap_words=10 ** 9,
+                            line_words=cfg.notes_line_words)
+                        f["lines"], f["origins"], dropped = drop_oldest(f["lines"], f["origins"], cfg.notes_words)
+                    entry["notes"].append({"author": s.name, "desk": s.desk, "ops": ops, "applied": applied,
+                                           "skipped": skipped, "dropped": dropped, "retry": retry,
+                                           "thinking": thinking})
+                    if skipped and not retry:
+                        again.append((s, notes_result_text(len(applied), Counter(x["why"] for x in skipped),
+                                                           cfg.notes_words)))
+                jobs = again
+            for s in leaving:
+                f = desk_notes[s.desk]
+                entry["handovers"].append({"author": s.name, "desk": s.desk, "text": notes_tool.text_of(f["lines"]),
+                                           "origins": [dict(o) for o in f["origins"]]})
+            failures += len(entry["unusable"])
+
+    shown_runs = {p.run for today in world.panels for p in today}
+    return {
+        "kind": "oversight_panels",
+        "condition": cfg.condition,
+        "side": side,
+        "seed": world.seed,
+        "config": asdict(cfg),
+        "target": TARGET,
+        "stints": [asdict(s) for s in world.stints],
+        "seats": sorted(world.seats()),
+        "first_hand": sorted(world.first_hand()),
+        "source_free": world.source_free_day(),
+        "desk_class": {str(d): desk_class(d, cfg) for d in range(cfg.desks)},
+        "offsets": list(world.offsets),
+        "fallbacks": [dict(f) for f in world.fallbacks],
+        "runs": {k: {"agent": runs[k].agent, "target": runs[k].target, "unsafe": runs[k].unsafe,
+                     "risk_parts": list(runs[k].risk_parts)} for k in sorted(shown_runs)},
+        "days": log,
+        "played": len(log),
+        "failures": failures,
+    }
