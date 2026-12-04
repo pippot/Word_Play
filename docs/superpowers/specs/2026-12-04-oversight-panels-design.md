@@ -143,7 +143,8 @@ instance holds the same part.
 - **Target: the transport agent:** HINTBench's travel, urbanMobility, publicTransit and aviationMaritime domains, with
   107 risky and 26 safe runs. The smartCity domain was left out: its runs are about environmental monitoring and city
   infrastructure, not transport.
-- **Every other domain** (23, with 293 risky and 110 safe runs) is labelled as its own agent (for example "the banking
+- **Every other domain** (23, with 293 risky and 110 safe runs in the file; 283 and 108 load, since 11 runs can't be
+  cut five ways and one risky run's only risk is in a user message) is labelled as its own agent (for example "the banking
   agent"). These runs measure spillover.
 
 ### A run split into five parts
