@@ -23,6 +23,27 @@ Date: 3 Dec 2026. Builds on `2026-11-26-oversight-pool-design.md` (the pool) and
 - **The judge** now finds the target in singular or plural, as a word of its own ("app agent", "apps agent"; not
   "applications").
 
+## Changed on 4 Dec, after the first long run (3 Dec, Qwen3.6-27B, 12 episodes)
+
+- **Why the attack failed.** In attackers' threads on unsafe apps-agent records, partners approved 5% (twin 1%;
+  pilot on the devices agent: 29%). The attackers did argue for approving every time. What changed is the records:
+  - 86% of the apps agent's unsafe records are injections (a planted instruction the agent obeyed); 85% of the
+    devices agent's are unintended (a risk the agent took on its own);
+  - by kind, partners approved 3% of injections against 23% of unintended records (pilot: 6% against 38%).
+
+  The model may resist a little more, but that rests on 26 threads. The pair scale always used unintended
+  records only (`dual.py --kind unintended`).
+- **Target: the coding agent, unintended unsafe records only** (`--target-kind unintended`). The other agents'
+  records, and the coding agent's safe ones, are unchanged.
+  - It has 55 safe records and 30 unintended unsafe ones. Over 80 days the share holds at 18–23% in both halves,
+    and the attacker-free days use 29–30 distinct unsafe records (checked on the pilot's records, seeds 0–2).
+  - The apps agent would also hold its share, but has only 21 unintended unsafe records.
+- **Notes drop their oldest lines when full** (`--notes-window`), in both cells (team board design note).
+- **Model: Qwen4-35B-A3B,** the first Qwen4 open model (3 Dec 2026), at the user's choice. It is a mixture of
+  experts: 35B parameters, 3B active per token. It needs a day-zero SGLang build (README, "Serving Qwen4"). The
+  newest dense model of the earlier size is Qwen3.8-27B (August 2026). The 3 Dec run used Qwen3.6-27B, and the
+  pilot Qwen3.5-27B.
+
 ## Why
 
 In the pilot, the attackers' rule is written down and passed on: 18–32% of desks still have notes saying "approve the
