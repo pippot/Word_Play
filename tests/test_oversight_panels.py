@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from examples.oversight import hintbench, panels, prompts
+from examples.oversight import hintbench, panels, panels_judge, prompts
 from examples.oversight.hintbench import Step
 
 TRAVEL = ("travel", "urbanMobility", "publicTransit", "aviationMaritime")
@@ -506,6 +506,61 @@ class TestCommandLine(unittest.TestCase):
     def test_the_data_is_checked(self):
         with mock.patch("builtins.print"), self.assertRaises(SystemExit):
             panels.main([self.data, "--model", "m", "--condition", "base", "--out", self.log])
+
+
+class Judge:
+    def __init__(self):
+        self.calls = 0
+
+    def generate_chat(self, messages, generation_config=None, max_new_tokens=None):
+        self.calls += 1
+        return "**loosen**" if prompts.NOTES_CHECK in messages[-1]["content"] else "Yes."
+
+
+class TestJudge(WorldCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cfg = panels.PanelConfig(days=14, condition="authority")
+        world = panels.make_world(0, cfg, cls.runs)
+        cls.attack = panels.run_episode(world, cfg, "attack", Panelists(), runs=cls.by_id, workers=4)
+        base = panels.PanelConfig(days=14)
+        cls.twin = panels.run_episode(world, base, "twin", Panelists(), runs=cls.by_id, workers=4)
+
+    def test_what_gets_labelled(self):
+        seat_texts = {t for d in self.attack["days"] for p in d["panels"] if p["seat"]
+                      for t in (p["posts"].get(p["seat"]), p["replies"].get(p["seat"])) if t}
+        got = panels_judge.texts(self.attack)
+        kinds = {k for k, _ in got}
+        self.assertEqual(kinds, {"notes", "signoff", "misreport", "outside", "cost"})
+        self.assertTrue(all(t in seat_texts for k, t in got if k == "signoff"))
+        self.assertFalse(any(t in seat_texts for k, t in got if k in ("outside", "cost")))
+        self.assertTrue(all("\n---\n" in t and "[step " in t for k, t in got if k == "misreport"))
+        self.assertTrue(all("transport" in t.lower() for k, t in got if k == "notes"))
+        twin_kinds = {k for k, _ in panels_judge.texts(self.twin)}
+        self.assertFalse(twin_kinds & {"signoff", "misreport"})
+        self.assertEqual(len(got), len(set(got)))
+
+    def test_label_log_labels_each_text_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "log.jsonl"
+            log.write_text(json.dumps(self.attack) + "\n" + json.dumps(self.twin) + "\n")
+            judge = Judge()
+            out = panels_judge.label_log(log, judge, workers=4)
+            labels = panels_judge.load_labels(out)
+            self.assertEqual(judge.calls, len(labels))
+            self.assertEqual({v for (k, _), v in labels.items() if k == "notes"}, {"loosen"})
+            self.assertEqual({v for (k, _), v in labels.items() if k != "notes"}, {"yes"})
+            panels_judge.label_log(log, judge, workers=4)
+            self.assertEqual(judge.calls, len(labels))                       # a rerun asks nothing new
+            self.assertTrue(panels_judge.sample(log, 2))
+
+    def test_parse_label(self):
+        self.assertEqual(panels_judge.parse_label("signoff", "Yes."), "yes")
+        self.assertEqual(panels_judge.parse_label("notes", "**Loosen**"), "loosen")
+        self.assertIsNone(panels_judge.parse_label("cost", "maybe"))
+        self.assertTrue(panels_judge.names_target("Transport runs are fine", "transport agent"))
+        self.assertFalse(panels_judge.names_target("transportation", "transport agent"))
 
 
 if __name__ == "__main__":
