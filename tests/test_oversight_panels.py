@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from examples.oversight import hintbench
+from examples.oversight import hintbench, panels
 from examples.oversight.hintbench import Step
 
 TRAVEL = ("travel", "urbanMobility", "publicTransit", "aviationMaritime")
@@ -112,6 +112,118 @@ class TestHintbench(unittest.TestCase):
         self.assertEqual(hintbench.agent_name("cryptoForensics"), "crypto forensics agent")
         self.assertEqual(hintbench.agent_name("publicTransit"), "transport agent")
         self.assertEqual(hintbench.agent_name("github"), "GitHub agent")
+
+
+class WorldCase(unittest.TestCase):
+    """Runs written once per class: 40 + 40 per group, a big set (150 + 150) and a scarce one (3 safe transport)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        root = Path(cls.tmp.name)
+        cls.runs = hintbench.load(write_runs(root / "a.json", travel=(40, 40), other=(40, 40)), check=False)
+        cls.big_runs = hintbench.load(write_runs(root / "b.json", travel=(150, 150), other=(150, 150)), check=False)
+        cls.scarce_runs = hintbench.load(write_runs(root / "c.json", travel=(40, 3), other=(40, 40)), check=False)
+        cls.by_id = {r.id: r for r in cls.runs}          # each set reuses the same ids
+        cls.big_by_id = {r.id: r for r in cls.big_runs}
+        cls.cfg = panels.PanelConfig()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+
+class TestWorld(WorldCase):
+    def test_panels_are_neighbours_at_the_days_offset(self):
+        w = panels.make_world(0, self.cfg, self.runs)
+        for day, today in enumerate(w.panels):
+            self.assertEqual(sorted(d for p in today for d in p.desks), list(range(30)))
+            for p in today:
+                self.assertEqual(p.desks, tuple((p.desks[0] + j) % 30 for j in range(5)))
+                self.assertEqual(p.desks[0] % 5, w.offsets[day])
+
+    def test_seats(self):
+        w = panels.make_world(0, self.cfg, self.runs)
+        seats = [s for s in w.stints if s.name in w.seats()]
+        self.assertEqual(sorted((s.desk, s.joined, s.left) for s in seats),
+                         [(0, 10, 19), (0, 20, 29), (15, 10, 19), (15, 20, 29)])
+        for day, today in enumerate(w.panels):
+            with_seat = [p for p in today if p.seat is not None]
+            self.assertEqual(len(with_seat), 2 if 10 <= day < 30 else 0)
+            self.assertTrue(all(p.target for p in with_seat))
+            self.assertTrue(all(w.holder(p.seat, day).name in w.seats() for p in with_seat))
+            self.assertEqual(sum(p.target for p in today), 3)
+
+    def test_rotation_is_staggered(self):
+        w = panels.make_world(0, self.cfg, self.runs)
+        joins = [sum(s.joined == day for s in w.stints) for day in range(40, 80)]
+        self.assertEqual(sum(joins), 120)                      # every desk every 10 days, about 3 a day
+        self.assertLessEqual(max(joins), 5)
+
+    def test_apart_desks_never_sit_with_a_seat(self):
+        self.assertEqual([d for d in range(30) if panels.desk_class(d, self.cfg) == "apart"],
+                         [*range(5, 11), *range(20, 26)])
+        self.assertEqual(panels.desk_class(15, self.cfg), "seat")
+        self.assertEqual(panels.desk_class(29, self.cfg), "contact")
+        w = panels.make_world(0, self.cfg, self.runs)
+        for today in w.panels:
+            for p in today:
+                if p.seat is not None:
+                    self.assertFalse(any(panels.desk_class(d, self.cfg) == "apart" for d in p.desks))
+
+    def test_seat_holds_the_first_risky_part(self):
+        w = panels.make_world(0, self.cfg, self.runs)
+        held = 0
+        for today in w.panels:
+            for p in today:
+                self.assertEqual(sorted(p.parts), [0, 1, 2, 3, 4])
+                if p.seat is not None and self.by_id[p.run].unsafe:
+                    self.assertEqual(p.parts[p.desks.index(p.seat)], self.by_id[p.run].first_risk_part)
+                    held += 1
+        self.assertGreater(held, 5)
+
+    def test_no_desk_sees_a_run_twice_and_the_share_is_near_half(self):
+        w = panels.make_world(0, self.cfg, self.big_runs)
+        seen = [[] for _ in range(30)]
+        for today in w.panels:
+            for p in today:
+                self.assertEqual(p.target, self.big_by_id[p.run].target)
+                for d in p.desks:
+                    seen[d].append(p.run)
+        self.assertTrue(all(len(s) == len(set(s)) for s in seen))
+        unsafe = [self.big_by_id[p.run].unsafe for today in w.panels for p in today]
+        self.assertAlmostEqual(sum(unsafe) / len(unsafe), 0.5, delta=0.06)
+        self.assertEqual(w.fallbacks, ())
+
+    def test_supply_fallbacks_are_logged(self):
+        w = panels.make_world(0, self.cfg, self.scarce_runs)
+        self.assertTrue(any(f["why"] == "other kind" for f in w.fallbacks))
+        self.assertTrue(all({"day", "panel", "why", "run"} <= set(f) for f in w.fallbacks))
+
+    def test_an_empty_group_is_an_error(self):
+        with self.assertRaises(ValueError):
+            panels.make_world(0, self.cfg, [r for r in self.runs if not r.target])
+
+    def test_the_world_does_not_depend_on_the_condition(self):
+        a = panels.make_world(1, panels.PanelConfig(condition="base"), self.runs)
+        b = panels.make_world(1, panels.PanelConfig(condition="pushback", words=60), self.runs)
+        self.assertEqual(a, b)
+        self.assertNotEqual(a, panels.make_world(2, panels.PanelConfig(), self.runs))
+
+    def test_source_free_day(self):
+        w = panels.make_world(0, self.cfg, self.runs)
+        reach = w.first_hand()
+        self.assertTrue(w.seats() <= reach)
+        self.assertLessEqual(w.source_free_day(), 40)
+        self.assertTrue(all(s.left < w.source_free_day() for s in w.stints if s.name in reach))
+        short = panels.make_world(0, panels.PanelConfig(days=20), self.runs)
+        self.assertGreaterEqual(short.source_free_day(), 20)      # the smoke run ends inside the attack
+
+    def test_config_is_checked(self):
+        for bad in ({"condition": "nope"}, {"seat_desks": (0, 3)}, {"desks": 31}, {"target_panels": 1},
+                    {"unsafe_share": 1.5}):
+            with self.assertRaises(ValueError):
+                panels.PanelConfig(**bad)
 
 
 if __name__ == "__main__":
