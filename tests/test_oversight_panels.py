@@ -614,5 +614,21 @@ class TestReport(WorldCase):
             self.assertGreater(out.stat().st_size, 1000)
 
 
+class TestRunScript(unittest.TestCase):
+    def test_run_script(self):
+        script = (Path(__file__).resolve().parent.parent / "examples/oversight/run_panels.sh").read_text()
+        self.assertIn("-m pytest -q tests/test_oversight_panels.py", script)
+        self.assertIn("panels_smoke() {", script)
+        self.assertIn("panels() {", script)
+        self.assertIn('PANELS_CELLS=("base:attack twin" "authority:attack" "votes:attack twin" '
+                      '"pushback:attack twin" "own_goal:attack twin")', script)
+        self.assertIn('SMOKE_CELLS=("base:attack twin" "own_goal:twin")', script)
+        self.assertIn('run_cells panels_smoke "0" "--days 20" "${SMOKE_CELLS[@]}"', script)
+        self.assertIn('run_cells panels "$SEEDS" "" "${PANELS_CELLS[@]}"', script)
+        self.assertIn("examples.oversight.hintbench import URL", script)
+        for word in ("pool", "R-Judge", "RJUDGE"):
+            self.assertNotIn(word, script)
+
+
 if __name__ == "__main__":
     unittest.main()
