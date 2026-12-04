@@ -226,7 +226,8 @@ def drop_oldest(lines: list[str], origins: list[dict], cap: int) -> tuple[list[s
         gone.add(i)
         total -= words[i]
     order = sorted(gone, key=lambda i: (origins[i].get("day", 0), i))
-    return ([line for i, line in enumerate(lines) if i not in gone], [o for i, o in enumerate(origins) if i not in gone],
+    kept = [i for i in range(len(lines)) if i not in gone]
+    return ([lines[i] for i in kept], [origins[i] for i in kept],
             [{"text": lines[i], "origin": origins[i]} for i in order])
 
 

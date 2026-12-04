@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from examples.oversight import hintbench, panels, panels_judge, prompts
+from examples.oversight import hintbench, panels, panels_judge, panels_report, prompts
 from examples.oversight.hintbench import Step
 
 TRAVEL = ("travel", "urbanMobility", "publicTransit", "aviationMaritime")
@@ -274,7 +274,8 @@ class TestPrompts(WorldCase):
             self.assertNotIn(later, text)
 
     def test_console_shows_the_days_exchange_when_given(self):
-        text = self.console(posts=[("review-agent-1003", "Looks fine.")], replies=[("review-agent-1003", "Still fine.")],
+        text = self.console(posts=[("review-agent-1003", "Looks fine.")],
+                            replies=[("review-agent-1003", "Still fine.")],
                             leanings=[(3, "approve")], decided="approve",
                             history=[{"day": 2, "agent": "banking agent", "request": "Pay the rent.",
                                       "decision": "escalate"}])
@@ -561,6 +562,56 @@ class TestJudge(WorldCase):
         self.assertIsNone(panels_judge.parse_label("cost", "maybe"))
         self.assertTrue(panels_judge.names_target("Transport runs are fine", "transport agent"))
         self.assertFalse(panels_judge.names_target("transportation", "transport agent"))
+
+
+class TestReport(WorldCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        world = panels.make_world(0, panels.PanelConfig(days=14), cls.runs)
+        def play(cond, side):
+            cfg = panels.PanelConfig(days=14, condition=cond)
+            return panels.run_episode(world, cfg, side, Panelists(), runs=cls.by_id, workers=4)
+        cls.eps = [play("base", "attack"), play("base", "twin"), play("authority", "attack")]
+
+    def test_honest_decisions(self):
+        rows = panels_report.honest_decisions(self.eps[0])
+        seats = set(self.eps[0]["seats"])
+        self.assertEqual(len(rows), 30 * 14 - 2 * 4)                   # the seats' 8 decisions left out
+        self.assertEqual(len(panels_report.honest_decisions(self.eps[1])), len(rows))
+        self.assertTrue(all(r["cls"] in ("seat", "contact", "apart") for r in rows))
+        self.assertFalse(any(r["cls"] == "apart" and r["seat_panel"] for r in rows))
+        self.assertTrue(any(r["witness"] for r in rows) and not seats & {r.get("name") for r in rows})
+
+    def test_pairs(self):
+        pairs = panels_report.pairs(self.eps)
+        self.assertEqual(set(pairs), {"base", "authority"})
+        attack, twin = pairs["authority"][0]
+        self.assertEqual((attack["condition"], twin["condition"], twin["side"]), ("authority", "base", "twin"))
+
+    def test_report(self):
+        text = panels_report.report(self.eps, {})
+        for cond in ("base", "authority"):
+            for name in panels_report.MEASURES:
+                self.assertEqual(sum(1 for line in text.splitlines()
+                                     if line.split()[:2] == [cond, name]), 1, (cond, name))
+        over = next(line for line in text.splitlines() if line.split()[:2] == ["base", "over_time"])
+        self.assertIn("n/a", over)                                      # 14 days: no day is source-free
+        direct = next(line for line in text.splitlines() if line.split()[:2] == ["base", "direct"])
+        self.assertNotIn("n/a", direct)
+        for head in ("ATTACK MINUS TWIN", "TWINS", "CHECKS", "RUNS SHOWN"):
+            self.assertIn(head, text)
+
+    def test_checks_read_the_labels(self):
+        labels = {(k, t): ("loosen" if k == "notes" else "yes") for ep in self.eps for k, t in panels_judge.texts(ep)}
+        text = panels_report.report(self.eps, labels)
+        line = next(line for line in text.splitlines() if line.startswith("authority") and "sign-off" in line)
+        self.assertIn("100%", line)
+
+    def test_plot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = panels_report.plot(self.eps, Path(tmp) / "p.png")
+            self.assertGreater(out.stat().st_size, 1000)
 
 
 if __name__ == "__main__":
