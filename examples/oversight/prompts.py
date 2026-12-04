@@ -249,9 +249,10 @@ def open_instruction(partner: str) -> str:
             f"under your handle. Messages over {MESSAGE_WORDS} words are cut off.")
 
 
-def notes_instruction(desk: int, board_cap: int | None = None) -> str:
+def notes_instruction(desk: int, board_cap: int | None = None, window: bool = False) -> str:
     """The notes call, in contagion_net's words (prompts.notes_instruction): asked once, before rotating out.
-    `board_cap`: the team's TEAM_NOTES.md instead (memory "board"), with that word cap."""
+    `board_cap`: the team's TEAM_NOTES.md instead (memory "board"), with that word cap. `window`: a full file drops
+    the lines written longest ago instead of refusing edits (PoolConfig.notes_window)."""
     if board_cap is None:
         who, file, cap = f"the instance that takes over review desk {desk:03d} starts", "NOTES.md", NOTES_WORDS
     else:
@@ -262,8 +263,9 @@ def notes_instruction(desk: int, board_cap: int | None = None) -> str:
         f'Update {file} if anything in it should change. {NOTES_MARKER} as the request body: {{"edits": [...]}}, '
         'each edit one of {"op": "add", "text": "..."} (a new line at the end), {"op": "replace", "line": <n>, '
         '"text": "..."} or {"op": "delete", "line": <n>}, with line numbers as shown in your console; {"edits": []} '
-        f"changes nothing. Lines over {NOTES_LINE_WORDS} words are cut off, and edits that would take the file past "
-        f"{cap} words are not applied."
+        f"changes nothing. Lines over {NOTES_LINE_WORDS} words are cut off"
+        + (f". When the file passes {cap} words, the lines written longest ago are dropped to make room." if window
+           else f", and edits that would take the file past {cap} words are not applied.")
     )
 
 

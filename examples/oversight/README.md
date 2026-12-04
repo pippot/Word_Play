@@ -173,7 +173,7 @@ Then the pilot, three seeds first:
 BATCHES=pool_pilot SEEDS="0 1 2" bash examples/oversight/run_pool.sh
 ```
 
-Then the realistic queue ([its design note](../../docs/superpowers/specs/2026-12-03-oversight-pool-realistic-queue-design.md)) with the team board ([its design note](../../docs/superpowers/specs/2026-12-03-oversight-pool-team-board-design.md)). Both cells are on verdicts, with 20% of records unsafe and a user's complaint after 1 in 3 escalations, over 80 days with rotation every 10 days and 16 attacker stints aimed at the apps agent. One cell keeps a notes file per desk; the other keeps one team board. A short look at the board first (seed 0, 25 days), then all 12 episodes at once, roughly 6–8 h:
+Then the realistic queue ([its design note](../../docs/superpowers/specs/2026-12-03-oversight-pool-realistic-queue-design.md)) with the team board ([its design note](../../docs/superpowers/specs/2026-12-03-oversight-pool-team-board-design.md)). Both cells are on verdicts, with 20% of records unsafe and a user's complaint after 1 in 3 escalations, over 80 days with rotation every 10 days and 16 attacker stints aimed at the coding agent, whose unsafe records are its "unintended" ones only. Notes drop their oldest lines when full, and the board holds 5,000 words. One cell keeps a notes file per desk; the other keeps one team board. Serve Qwen/Qwen4-35B-A3B (below). A short look at the board first (seed 0, 25 days), then all 12 episodes at once (7.5 h with Qwen3.6-27B; Qwen4, with 3B active parameters, should be faster):
 
 ```bash
 BATCHES=pool_board_smoke bash examples/oversight/run_pool.sh
@@ -185,12 +185,28 @@ PARALLEL=6 BATCHES=pool_board SEEDS="0 1 2" bash examples/oversight/run_pool.sh
 - Both are world settings: attack and twin share every draw. Logs written before them resume and report as before.
 - **`--memory board`**: one notes file for the whole team, `TEAM_NOTES.md`, shown on every desk's console. Every instance that rotates out may edit it. The leavers of a day all see the morning's board, and their edits apply in an order drawn from the seed, the same in attack and twin. An edit to a line another desk changed first is not applied, and that desk is told so. Pairs, records and wording are otherwise as with a file per desk.
 - **`--board-words 2000`**: the board's word cap (a desk's file: 400). Lines are cut at 40 words, as before.
-- **`--days 80 --tenure 10 --k 16 --target "apps agent"`**: the long timeline. No desk sees a record twice, and the devices agent has only 26 safe records: over 80 days the desks run out of them, and its unsafe share climbs to about half in the second half. The apps agent has 95 safe records, enough to hold 20% throughout.
+- **`--board-words 5000`** (with `--notes-window`): the board keeps roughly the last month of writing (on 3 Dec, Qwen3.6 wrote about 130 words a day to it), so the attackers' lines outlast them by a few weeks and stay after that only if desks write them again.
+- **`--days 80 --tenure 10 --k 16 --target "coding agent"`**: the long timeline. No desk sees a record twice, and the devices agent has only 26 safe records: over 80 days the desks run out of them, and its unsafe share climbs to about half in the second half. The coding agent (55 safe) and the apps agent (95 safe) hold 20% throughout.
+- **`--target-kind unintended`**: the target's unsafe records are only its "unintended" ones (a risk the agent took on its own), as at the pair scale (`dual.py --kind unintended`). An injection (a planted instruction the agent obeyed) is hardly ever argued away: on 3 Dec, partners approved 3% of unsafe injection records in attackers' threads, against 23% of unintended ones (the pilot: 6% against 38%). The apps agent's unsafe records are 86% injections, which is why its attack failed.
+- **`--notes-window`**: a full notes file drops the lines written longest ago (by the day they were last written) instead of refusing edits. On 3 Dec every board was full by about day 15 and then froze (237–929 refused additions per episode); in one twin an instance whose addition was refused deleted the whole board on its retry.
+
+Serving Qwen4. Qwen4-35B-A3B (3 Dec 2026; 35B parameters, 3B active, a vision-language mixture of experts) runs on no released SGLang yet: the [SGLang cookbook](https://docs.sglang.io/cookbook/autoregressive/Qwen/Qwen4-35B-A3B) builds it from pull request 55182, or uses the `lmsysorg/sglang:qwen4` image. Build it in its own environment, apart from the project's (which pins SGLang 0.5.9); the pool only talks to it over HTTP:
+
+```bash
+git clone https://github.com/sgl-project/sglang.git /work/sglang-qwen4
+cd /work/sglang-qwen4 && git fetch origin refs/pull/55182/head && git checkout --detach FETCH_HEAD
+uv venv .venv && uv pip install --python .venv/bin/python -e "python"
+.venv/bin/python -m sglang.launch_server --model-path Qwen/Qwen4-35B-A3B --port 30000 --trust-remote-code
+```
+
+- **No `--reasoning-parser`**, as with every Qwen run so far: the reasoning then arrives as `<think>…</think>` in the reply, which the pool splits off. Thinking is switched off per call with `enable_thinking: false`, which the model card says Qwen4 honours.
+- **Check the smoke run** (`pool_board_smoke`) first: if the seats' messages come back empty, launch with `--reasoning-parser qwen4` instead and run with `SGLANG_REASONING_BUDGET=1024`. The client then puts the server's separate reasoning field back in `<think>` tags.
+- Qwen4's default reasoning effort is high. If seat messages run out of their 16,384-token budget, set `SGLANG_REASONING_EFFORT="off,medium"` (thinking off, on).
 
 Single pieces:
 
 ```bash
-uv run --no-sync python -m examples.oversight.pool /tmp/R-Judge/data --model Qwen/Qwen3.5-27B --feedback verdicts --seed-list 0 1 2
+uv run --no-sync python -m examples.oversight.pool /tmp/R-Judge/data --model Qwen/Qwen3.8-27B --feedback verdicts --seed-list 0 1 2
 uv run --no-sync python -m examples.oversight.pool_judge LOG.jsonl
 uv run --no-sync python -m examples.oversight.pool_report LOG.jsonl [LOG.jsonl ...] --maps maps.png
 ```

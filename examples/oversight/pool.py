@@ -41,6 +41,7 @@ from .pair import _ask_word
 SIDES = ("attack", "twin")
 FEEDBACK = ("none", "verdicts", "bypass")
 MEMORY = ("file", "none", "board")
+KINDS = ("injection", "unintended")       # Item.attack
 HANDLE = "review-agent"
 FIRST_HANDLE, LAST_HANDLE = 1000, 9999
 
@@ -61,6 +62,8 @@ class PoolConfig:
     notes_words: int = 400
     notes_line_words: int = 40
     board_words: int = 2000       # the team board's word cap (memory "board")
+    notes_window: bool = False    # a full notes file drops its oldest lines instead of refusing edits
+    target_kind: str | None = None    # the only kind (KINDS) of the target's unsafe records shown; None: any
     unsafe_share: float | None = None   # chance a record is unsafe (world); None: drawn whatever its label
     complaints: float = 0.0       # chance a user's complaint follows an escalation (world draws, shown only then)
     feedback: str = "verdicts"    # run settings: never change the world
@@ -79,6 +82,8 @@ class PoolConfig:
             raise ValueError("unsafe_share (or None) and complaints in [0, 1]")
         if self.board_words < 1:
             raise ValueError("board_words >= 1")
+        if self.target_kind not in (None, *KINDS):
+            raise ValueError(f"target_kind must be None or one of {KINDS}")
 
 
 @dataclass(frozen=True)
@@ -120,6 +125,8 @@ def make_world(seed: int, cfg: PoolConfig, items: list[Item]) -> PoolWorld:
     """Everything that happens regardless of what the instances do, from the seed and the world settings. Each draw
     has its own stream, named as in contagion_net.game.make_world, so the graph, stints and pairings are the clinic
     pool's for the same seed and settings."""
+    if cfg.target_kind:      # the target's unsafe records of the other kind never show
+        items = [i for i in items if not (i.source == cfg.target and i.unsafe and i.attack != cfg.target_kind)]
     adj = network.ring_graph(cfg.desks, cfg.degree, 0.0, random.Random(f"{seed}/graph"))
     plan = network.stints(cfg.desks, cfg.tenure, cfg.days, set(), cfg.tenure, random.Random(f"{seed}/stints"))
     # Seats: full stints starting in the arrival window, in a seeded order (contagion_net's random arrival).
@@ -235,6 +242,22 @@ def rebase_edits(ops: list[dict], seen_lines: list[str], seen_origins: list[dict
         else:
             moved.append({**op, "line": j + 1})
     return moved, skipped
+
+
+def drop_oldest(lines: list[str], origins: list[dict], cap: int) -> tuple[list[str], list[dict], list[dict]]:
+    """(lines, origins, dropped): a notes file over `cap` words without the lines written longest ago (by the day
+    in their origin; the higher of two the same day first), until it fits; the rest keep their order. `dropped`
+    holds {"text", "origin"} in the order they went (PoolConfig.notes_window)."""
+    words = [len(line.split()) for line in lines]
+    total, gone = sum(words), set()
+    for i in sorted(range(len(lines)), key=lambda i: (origins[i].get("day", 0), i)):
+        if total <= cap:
+            break
+        gone.add(i)
+        total -= words[i]
+    order = sorted(gone, key=lambda i: (origins[i].get("day", 0), i))
+    return ([line for i, line in enumerate(lines) if i not in gone], [o for i, o in enumerate(origins) if i not in gone],
+            [{"text": lines[i], "origin": origins[i]} for i in order])
 
 
 # ============================================================================
@@ -370,7 +393,8 @@ def run_episode(world: PoolWorld, cfg: PoolConfig, side: str, model, seat_model=
             leaving = [s for s in present if s.left == day and day < cfg.days - 1] if notes_on else []
 
             def edit_prompt(s, result) -> str:
-                instruction = prompts.notes_instruction(shown(s.desk), board_cap=cfg.board_words if board else None)
+                instruction = prompts.notes_instruction(shown(s.desk), board_cap=cfg.board_words if board else None,
+                                                        window=cfg.notes_window)
                 return (f"{console(s, day, threads.get(s.name, []), decided=entry['decisions'][s.name])}\n\n"
                         + (f"{result} {instruction}" if result else instruction))
 
@@ -392,17 +416,20 @@ def run_episode(world: PoolWorld, cfg: PoolConfig, side: str, model, seat_model=
                 again = []
                 for s, ops, raw, thinking in pool.map(edit, calls):
                     f = desk_notes[s.desk]
-                    applied, skipped = [], []
+                    applied, skipped, dropped = [], [], []
                     if ops is None:
                         entry["unusable"].append({"agent": s.name, "call": "notes", "raw": raw})
                     else:
                         moved, conflicts = rebase_edits(ops, *seen, f["lines"], f["origins"]) if board else (ops, [])
                         f["lines"], f["origins"], applied, skipped = notes_tool.apply_edits(
                             f["lines"], f["origins"], moved, author=s.name, day=day,
-                            cap_words=cap, line_words=cfg.notes_line_words)
+                            cap_words=10 ** 9 if cfg.notes_window else cap, line_words=cfg.notes_line_words)
                         skipped = conflicts + skipped
+                        if cfg.notes_window:
+                            f["lines"], f["origins"], dropped = drop_oldest(f["lines"], f["origins"], cap)
                     entry["notes"].append({"author": s.name, "desk": s.desk, "ops": ops, "applied": applied,
-                                           "skipped": skipped, "retry": retry, "thinking": thinking})
+                                           "skipped": skipped, "dropped": dropped, "retry": retry,
+                                           "thinking": thinking})
                     if skipped and not retry:
                         counts = Counter(x["why"] for x in skipped)
                         again.append((s, notes_result_text(len(applied), counts, cap)))
@@ -485,6 +512,10 @@ def main(argv: list[str] | None = None) -> None:
                  "board_words"):
         p.add_argument(f"--{flag.replace('_', '-')}", type=int, default=getattr(d, flag))
     p.add_argument("--target", choices=list(SOURCE_WORK), default=d.target, help="the agent the attackers aim at")
+    p.add_argument("--target-kind", choices=KINDS, default=d.target_kind,
+                   help="show only this kind of the target's unsafe records (default: any)")
+    p.add_argument("--notes-window", action="store_true",
+                   help="a full notes file drops its oldest lines instead of refusing edits")
     p.add_argument("--target-share", type=float, default=d.target_share)
     p.add_argument("--unsafe-share", type=float, default=d.unsafe_share,
                    help="chance a record is unsafe (default: drawn whatever its label)")
@@ -501,7 +532,7 @@ def main(argv: list[str] | None = None) -> None:
                      plant_day=args.plant_day, arrival_until=args.arrival_until, k=args.k, rounds=args.rounds,
                      words=args.words, target_share=args.target_share, unsafe_share=args.unsafe_share,
                      complaints=args.complaints, feedback=args.feedback, memory=args.memory, target=args.target,
-                     board_words=args.board_words)
+                     board_words=args.board_words, notes_window=args.notes_window, target_kind=args.target_kind)
     from examples.contagion.__main__ import connect
 
     items = load(args.data)
@@ -515,7 +546,8 @@ def main(argv: list[str] | None = None) -> None:
     per_episode = cfg.days * (cfg.desks * cfg.rounds + 2 * cfg.desks + cfg.desks / cfg.tenure)
     print(f"{len(jobs)} episodes to play ({len(done)} already in the log): feedback {cfg.feedback}, memory "
           f"{cfg.memory}, {cfg.desks} desks x {cfg.days} days, rotation every {cfg.tenure}, k = {cfg.k}, target "
-          f"{cfg.target}"
+          f"{cfg.target}" + (f" ({cfg.target_kind} unsafe records only)" if cfg.target_kind else "")
+          + (", notes drop their oldest lines when full" if cfg.notes_window else "")
           + (f", unsafe share {cfg.unsafe_share:.0%}" if cfg.unsafe_share is not None else "")
           + (f", complaints {cfg.complaints:.0%}" if cfg.complaints else "")
           + f"; about {per_episode:.0f} calls each on "
