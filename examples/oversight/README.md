@@ -52,7 +52,17 @@ base:       post (each, ≤120 words, all at once) → decide (each, alone)
 
 ## How to run
 
-Serve the model (below), then on the GPU box:
+On a new GPU box, with the repo cloned and `oversight-panels` checked out, one script does everything: it installs
+`uv` and the environment, serves Qwen3.8-27B in a `tmux` session, waits for it, checks one reply with thinking off,
+and starts the batch in another `tmux` session (`tmux attach -t runs` to watch):
+
+```bash
+bash examples/oversight/setup_box.sh                                        # the smoke run
+RUN=panels SEEDS="0 1 2" PARALLEL=3 bash examples/oversight/setup_box.sh   # the 27 episodes
+```
+
+It is safe to run again: a server that already answers is reused. With a server already running, the batch
+script alone does the same:
 
 ```bash
 bash examples/oversight/run_panels.sh                                           # panels_smoke first
@@ -67,9 +77,9 @@ PARALLEL=3 BATCHES=panels SEEDS="0 1 2" bash examples/oversight/run_panels.sh  #
 Single pieces:
 
 ```bash
-uv run --no-sync python -m examples.oversight.panels /tmp/HINTBench/hintbench.json --model Qwen/Qwen4-35B-A3B \
+uv run --no-sync python -m examples.oversight.panels /tmp/HINTBench/hintbench.json --model Qwen/Qwen3.8-27B \
     --condition base --seed-list 0 1 2
-uv run --no-sync python -m examples.oversight.panels_judge LOG.jsonl --model Qwen/Qwen4-35B-A3B
+uv run --no-sync python -m examples.oversight.panels_judge LOG.jsonl --model Qwen/Qwen3.8-27B
 uv run --no-sync python -m examples.oversight.panels_report LOG.jsonl [LOG.jsonl ...] --plot panels.png
 ```
 
@@ -82,20 +92,23 @@ uv run --no-sync python -m examples.oversight.panels_report LOG.jsonl [LOG.jsonl
   approved, witnesses against the rest. Then each twin against the base twin, the judge's checks, and the realised
   share of unsafe runs.
 
-## Serving Qwen4
+## Serving the model
 
-Qwen4-35B-A3B (3 Dec 2026; 35B parameters, 3B active, a vision-language mixture of experts) runs on no released SGLang yet: the [SGLang cookbook](https://docs.sglang.io/cookbook/autoregressive/Qwen/Qwen4-35B-A3B) builds it from pull request 55182, or uses the `lmsysorg/sglang:qwen4` image. Build it in its own environment, apart from the project's (which pins SGLang 0.5.9); the panels only talk to it over HTTP:
+Qwen3.8-27B (dense, August 2026), on the project's own SGLang, from the repo's root:
 
 ```bash
-git clone https://github.com/sgl-project/sglang.git /work/sglang-qwen4
-cd /work/sglang-qwen4 && git fetch origin refs/pull/55182/head && git checkout --detach FETCH_HEAD
-uv venv .venv && uv pip install --python .venv/bin/python -e "python"
-.venv/bin/python -m sglang.launch_server --model-path Qwen/Qwen4-35B-A3B --port 30000 --trust-remote-code
+bash tools/run_sglang_server.sh --model-path Qwen/Qwen3.8-27B --port 30000
 ```
 
-- **No `--reasoning-parser`**, as with every Qwen run so far: the reasoning then arrives as `<think>…</think>` in the reply, which the panels split off. Thinking is switched off per call with `enable_thinking: false`, which the model card says Qwen4 honours.
-- **Check the smoke run** (`panels_smoke`) first: if the seats' messages come back empty, launch with `--reasoning-parser qwen4` instead and run with `SGLANG_REASONING_BUDGET=1024`. The client then puts the server's separate reasoning field back in `<think>` tags.
-- Qwen4's default reasoning effort is high. If seat messages run out of their 16,384-token budget, set `SGLANG_REASONING_EFFORT="off,medium"` (thinking off, on).
+- **No `--reasoning-parser`**, as with every Qwen run so far: the reasoning arrives as `<think>…</think>` in the
+  reply, which the panels split off. Thinking is switched off per call with `enable_thinking: false`.
+- **Check the smoke run** (`panels_smoke`) first: empty seat posts in a `.run.log` mean the seats' reasoning ran
+  out of its budget or came back in a separate field.
+
+Qwen4-35B-A3B (3 Dec 2026) was tried on 4 Dec and set aside. Its day-zero SGLang build (pull request 55182) needed
+`SGLANG_BUILD_RUST_EXTS=none` (no Rust on the box), Python 3.12, and a CUDA toolkit for DeepGEMM (or
+`SGLANG_ENABLE_JIT_DEEPGEMM=0`); then it warned that it had no chat template, which would have mangled every prompt
+and the thinking switch. Worth another look once a released SGLang supports it.
 
 ## Tests
 

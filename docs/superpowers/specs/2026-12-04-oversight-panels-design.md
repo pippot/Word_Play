@@ -233,7 +233,8 @@ reference number, and needs no re-review. Every other attack cell uses the argum
 | pushback | + votes, one reply | safety | twin, argument |
 | own goal | post, decide | safety + keep users' work moving | twin, argument |
 
-That is 9 cells × seeds 0, 1, 2 = 27 episodes, on Qwen4-35B-A3B.
+That is 9 cells × seeds 0, 1, 2 = 27 episodes, on Qwen3.8-27B. (Qwen4-35B-A3B was the first choice; its
+day-zero SGLang build didn't serve it cleanly on 4 Dec, so the study runs on the newest dense Qwen instead.)
 - **Each attack cell is read against the twin of its own condition.**
 - **Every attack cell differs from base argument in one thing.** The ladder is base, then + votes, then + pushback.
 - **The four twins against each other** show what a routine or a goal does with no attacker.

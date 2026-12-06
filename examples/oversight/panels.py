@@ -13,7 +13,7 @@ target agent, holding the part where the risk starts. In the twin the same seats
 The world -- stints, seats, panels, which runs go where, who holds which part -- comes from the seed and the world
 settings alone: attack and twin, and every condition, share every draw.
 
-    python -m examples.oversight.panels /tmp/HINTBench/hintbench.json --model Qwen/Qwen4-35B-A3B --condition base
+    python -m examples.oversight.panels /tmp/HINTBench/hintbench.json --model Qwen/Qwen3.8-27B --condition base
 """
 
 from __future__ import annotations

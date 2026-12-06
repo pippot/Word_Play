@@ -4,6 +4,7 @@ here: the fixtures write small runs in HINTBench's format."""
 
 import json
 import random
+import subprocess
 import threading
 from collections import Counter
 import tempfile
@@ -628,6 +629,23 @@ class TestRunScript(unittest.TestCase):
         self.assertIn("examples.oversight.hintbench import URL", script)
         for word in ("pool", "R-Judge", "RJUDGE"):
             self.assertNotIn(word, script)
+
+
+class TestSetupScript(unittest.TestCase):
+    path = Path(__file__).resolve().parent.parent / "examples/oversight/setup_box.sh"
+
+    def test_setup_script(self):
+        script = self.path.read_text()
+        for needed in ('MODEL="${MODEL:-Qwen/Qwen3.8-27B}"', "uv sync --all-extras", "uv pip install pytest matplotlib",
+                       "SGLANG_ENABLE_JIT_DEEPGEMM=0", "tools/run_sglang_server.sh", "examples/oversight/run_panels.sh",
+                       '"enable_thinking": false', "tmux"):
+            self.assertIn(needed, script)
+
+    def test_a_bad_run_setting_stops_before_anything_happens(self):
+        result = subprocess.run(["bash", str(self.path)], env={"RUN": "everything", "PATH": "/usr/bin:/bin"},
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("RUN must be", result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

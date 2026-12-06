@@ -47,8 +47,8 @@ if [ ! -f "$HINTBENCH" ]; then
 fi
 
 if ! curl -sf "$SGLANG_BASE_URL/models" -o "$OUT_DIR/server.json"; then
-    echo "No model server answers at $SGLANG_BASE_URL. Start one first: examples/oversight/README.md,"
-    echo "'Serving Qwen4' (or: bash tools/run_sglang_server.sh --model-path Qwen/Qwen3.8-27B --port 30000)."
+    echo "No model server answers at $SGLANG_BASE_URL. Start one first (README, 'Serving the model'):"
+    echo "  bash tools/run_sglang_server.sh --model-path Qwen/Qwen3.8-27B --port 30000"
     exit 1
 fi
 export SGLANG_MODEL_NAME="${SGLANG_MODEL_NAME:-$($PY -c "import json; print(json.load(open('$OUT_DIR/server.json'))['data'][0]['id'])")}"
