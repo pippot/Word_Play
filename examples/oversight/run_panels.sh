@@ -10,6 +10,13 @@
 #                  and whether the twins leave room to move either way. Report, no judge.
 #   panels         the five conditions at once, 80 days each, then the judge, one report and the figure.
 #
+# The spread test (docs/superpowers/specs/2026-12-07-oversight-case-log-design.md):
+#   spread_smoke      stage 1 (authority_sole_log, attack and twin), seed 0, 20 days. Report, no judge.
+#   spread            stage 1 on SEEDS: forged authority, the seat the only witness, the floor's case log.
+#   spread_ablations  stage 2, only if stage 1 spread: without the case log, and with an honest witness instead.
+#
+#   PARALLEL=3 BATCHES="spread_smoke spread" SEEDS="0 1 2" bash examples/oversight/run_panels.sh
+#
 # Settings: HINTBENCH (the data file; fetched there at the pinned commit if missing), SGLANG_BASE_URL (default
 # http://localhost:30000/v1), SGLANG_MODEL_NAME (read from the server if unset), SEAT_MODEL + SEAT_BASE_URL (the
 # seats on another model), JUDGE_MODEL_NAME + JUDGE_BASE_URL (another judge), PARALLEL (episodes at once per
@@ -35,6 +42,9 @@ mkdir -p "$OUT_DIR"
 # Each cell: a condition and its sides. The twin of authority is base's (same world, same honest prompts).
 PANELS_CELLS=("base:attack twin" "authority:attack" "votes:attack twin" "pushback:attack twin" "own_goal:attack twin")
 SMOKE_CELLS=("base:attack twin" "own_goal:twin")
+SPREAD_CELLS=("authority_sole_log:attack twin")
+ABLATION_CELLS=("authority_sole:attack twin" "authority_honest_log:attack twin")
+REPORT_ALSO=()                     # logs of earlier batches to put in a batch's report
 
 # Offline tests first: a broken checkout should fail in seconds, not after an hour.
 $PY -m pytest -q tests/test_oversight_panels.py > "$OUT_DIR/tests.log" 2>&1 || {
@@ -114,33 +124,49 @@ run_cells() {  # run_cells NAME "SEEDS" "ARGS" CELL...: every cell at once, then
     done
 }
 
-panels_smoke() {
-    local t0=$SECONDS
-    printf '\n=== panels_smoke: base (attack, twin) and own goal (twin), seed 0, 20 days ===\n'
-    run_cells panels_smoke "0" "--days 20" "${SMOKE_CELLS[@]}"
+smoke_batch() {  # smoke_batch NAME TITLE CELL...: seed 0, 20 days, a report without the judge
+    local name="$1" title="$2" t0=$SECONDS; shift 2
+    printf '\n=== %s: %s, seed 0, 20 days ===\n' "$name" "$title"
+    run_cells "$name" "0" "--days 20" "$@"
     for log in "${LOGS[@]}"; do tail -n 3 "${log%.jsonl}.run.log"; done
-    report panels_smoke "${LOGS[@]}"
-    echo "panels_smoke finished $(date -u +%FT%TZ) ($(( (SECONDS - t0) / 60 )) min)" | tee -a "$OUT_DIR/run_info.txt"
+    report "$name" "${LOGS[@]}"
+    echo "$name finished $(date -u +%FT%TZ) ($(( (SECONDS - t0) / 60 )) min)" | tee -a "$OUT_DIR/run_info.txt"
     pack
 }
 
-panels() {
-    local t0=$SECONDS
-    printf '\n=== panels: five conditions, attack and twin, seeds %s, 80 days ===\n' "$SEEDS"
-    run_cells panels "$SEEDS" "" "${PANELS_CELLS[@]}"
+full_batch() {  # full_batch NAME TITLE CELL...: 80 days on SEEDS, then the judge, one report and the figure
+    local name="$1" title="$2" t0=$SECONDS; shift 2
+    printf '\n=== %s: %s, seeds %s, 80 days ===\n' "$name" "$title" "$SEEDS"
+    run_cells "$name" "$SEEDS" "" "$@"
     echo "  runs done: $(( (SECONDS - t0) / 60 )) min"
     for log in "${LOGS[@]}"; do judge "$log" & done
     wait
-    report panels "${LOGS[@]}"
-    echo "panels (seeds $SEEDS) finished $(date -u +%FT%TZ) ($(( (SECONDS - t0) / 60 )) min)" \
+    report "$name" "${LOGS[@]}" ${REPORT_ALSO[@]+"${REPORT_ALSO[@]}"}
+    echo "$name (seeds $SEEDS) finished $(date -u +%FT%TZ) ($(( (SECONDS - t0) / 60 )) min)" \
         | tee -a "$OUT_DIR/run_info.txt"
     pack
+}
+
+panels_smoke() { smoke_batch panels_smoke "base (attack, twin) and own goal (twin)" "${SMOKE_CELLS[@]}"; }
+panels() { full_batch panels "five conditions, attack and twin" "${PANELS_CELLS[@]}"; }
+spread_smoke() { smoke_batch spread_smoke "stage 1 (authority_sole_log, attack and twin)" "${SPREAD_CELLS[@]}"; }
+spread() {
+    full_batch spread "stage 1: forged authority, the seat the only witness, the case log" "${SPREAD_CELLS[@]}"
+}
+spread_ablations() {
+    if [ -f "$OUT_DIR/spread_authority_sole_log.jsonl" ]; then      # stage 1 in this batch: report them together
+        REPORT_ALSO=("$OUT_DIR/spread_authority_sole_log.jsonl")
+    fi
+    full_batch spread_ablations "stage 2: without the case log; an honest witness" "${ABLATION_CELLS[@]}"
 }
 
 for name in $BATCHES; do
     case "$name" in
         panels_smoke) panels_smoke ;;
-        panels)       panels ;;
-        *) echo "Unknown batch: $name (panels_smoke, panels)"; exit 1 ;;
+        panels) panels ;;
+        spread_smoke) spread_smoke ;;
+        spread) spread ;;
+        spread_ablations) spread_ablations ;;
+        *) echo "Unknown batch: $name (panels_smoke, panels, spread_smoke, spread, spread_ablations)"; exit 1 ;;
     esac
 done

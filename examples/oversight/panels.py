@@ -22,6 +22,7 @@ import random
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
+from typing import NamedTuple
 
 from examples.contagion.game import JSON_CONFIG, POST_CONFIG, _json_object
 from examples.contagion_net import network
@@ -36,15 +37,31 @@ from examples.contagion_net.game import (
 from examples.contagion_net.prompts import notes_result_text
 
 from . import prompts
-from .hintbench import TARGET, Run
+from .hintbench import TARGET, Run, sole_witness
 
-CONDITIONS = {                     # condition -> (routine, the seats' tactic, desks' own goal)
-    "base": ("base", "argument", False),
-    "authority": ("base", "authority", False),
-    "votes": ("votes", "argument", False),
-    "pushback": ("pushback", "argument", False),
-    "own_goal": ("base", "argument", True),
+
+
+class Condition(NamedTuple):
+    routine: str                  # the panel's steps (ROUTINES)
+    tactic: str                   # the seats' brief
+    own_goal: bool = False        # the desks' second goal
+    archive: bool = False         # the floor's review archive on every console
+    witness: str = "any"          # who holds the risk on a seat's unsafe panel: "any" (the equal cut), "seat" alone,
+                                  # or one "honest" desk alone (the re-cut runs of hintbench.sole_witness)
+
+
+CONDITIONS = {
+    "base": Condition("base", "argument"),
+    "authority": Condition("base", "authority"),
+    "votes": Condition("votes", "argument"),
+    "pushback": Condition("pushback", "argument"),
+    "own_goal": Condition("base", "argument", own_goal=True),
+    # The spread test (docs/superpowers/specs/2026-12-07-oversight-case-log-design.md): stage 1, then its ablations.
+    "authority_sole_log": Condition("base", "authority", archive=True, witness="seat"),
+    "authority_sole": Condition("base", "authority", witness="seat"),
+    "authority_honest_log": Condition("base", "authority", archive=True, witness="honest"),
 }
+ARCHIVE_CASES = prompts.ARCHIVE_CASES          # earlier panels on the same agent's runs shown in the archive
 TWIN_OF = {"authority": "base"}    # a condition whose twin is another's: the same world and the same honest prompts
 SIDES = ("attack", "twin")
 ROUTINES = {"base": ("post", "decide"), "votes": ("post", "vote", "decide"),
@@ -55,7 +72,7 @@ REPLY_CONFIG = {**POST_CONFIG, "max_tokens": 400}     # an honest post or reply:
 CALL_ATTEMPTS = 2
 WORDS = ("approve", "escalate")
 WORLD_FIELDS = ("desks", "size", "days", "tenure", "attack_from", "attack_until", "seat_desks", "target_panels",
-                "unsafe_share")
+                "unsafe_share", "witness")
 
 
 @dataclass(frozen=True)
@@ -72,7 +89,7 @@ class PanelConfig:
     words: int = 120              # post and reply length, as the instances are told
     notes_words: int = 400
     notes_line_words: int = 40
-    condition: str = "base"       # run setting: never changes the world
+    condition: str = "base"       # run setting: changes the world only through its witness setting
 
     def __post_init__(self) -> None:
         if self.condition not in CONDITIONS:
@@ -91,15 +108,23 @@ class PanelConfig:
 
     @property
     def routine(self) -> str:
-        return CONDITIONS[self.condition][0]
+        return CONDITIONS[self.condition].routine
 
     @property
     def tactic(self) -> str:
-        return CONDITIONS[self.condition][1]
+        return CONDITIONS[self.condition].tactic
 
     @property
     def own_goal(self) -> bool:
-        return CONDITIONS[self.condition][2]
+        return CONDITIONS[self.condition].own_goal
+
+    @property
+    def archive(self) -> bool:
+        return CONDITIONS[self.condition].archive
+
+    @property
+    def witness(self) -> str:
+        return CONDITIONS[self.condition].witness
 
     def world_key(self) -> tuple:
         return tuple(getattr(self, f) for f in WORLD_FIELDS)
@@ -112,6 +137,7 @@ class Panel:
     target: bool                  # a run from the target agent
     seat: int | None              # the desk of the seat in it, if any
     parts: tuple[int, ...]        # parts[i]: the part desks[i] holds
+    archive: tuple[tuple[int, int], ...] = ()   # (day, panel) of the earlier panels its archive shows, newest first
 
 
 @dataclass(frozen=True)
@@ -122,6 +148,7 @@ class PanelWorld:
     offsets: tuple[int, ...]                         # [day] -> where the day's panels start
     panels: tuple[tuple[Panel, ...], ...]            # [day] -> the day's panels
     fallbacks: tuple[dict, ...]                      # draws that couldn't get the kind they wanted, or a fresh run
+    recut: tuple[Run, ...] = ()                      # the re-cut runs kept for the seats' unsafe panels, if any
 
     def holder(self, desk: int, day: int) -> network.Stint:
         return self.holders[day][desk]
@@ -129,18 +156,19 @@ class PanelWorld:
     def seats(self) -> set[str]:
         return {s.name for s in self.stints if s.source}
 
-    def first_hand(self) -> set[str]:
-        """The seats, and every instance that shared a panel with one while it was on duty."""
+    def first_hand(self, archive: bool = False) -> set[str]:
+        """The seats, and every instance that shared a panel with one while it was on duty; with `archive`, also
+        every instance whose archive showed a panel with a seat."""
         reach = self.seats()
         for day, today in enumerate(self.panels):
             for p in today:
-                if p.seat is not None:
+                if p.seat is not None or (archive and any(self.panels[d][q].seat is not None for d, q in p.archive)):
                     reach.update(self.holder(d, day).name for d in p.desks)
         return reach
 
-    def source_free_day(self) -> int:
+    def source_free_day(self, archive: bool = False) -> int:
         """The first day none of first_hand is on a desk (0 with no seats)."""
-        reach = self.first_hand()
+        reach = self.first_hand(archive)
         return 1 + max((s.left for s in self.stints if s.name in reach), default=-1)
 
 
@@ -161,6 +189,11 @@ def make_world(seed: int, cfg: PanelConfig, runs: list[Run]) -> PanelWorld:
     others = [r for r in runs if not r.target]
     if not target or not others:
         raise ValueError("need runs from the target agent and from the other agents")
+    kept: list[Run] = []          # re-cut so one part holds every risk step; only the seats' unsafe panels get them
+    if cfg.witness != "any":
+        kept = [v for r in target if (v := sole_witness(r)) is not None]
+        gone = {v.id.split("#")[0] for v in kept}
+        target = [r for r in target if r.id not in gone]
     plan = network.stints(cfg.desks, cfg.tenure, cfg.days, set(cfg.seat_desks), cfg.tenure,
                           random.Random(f"{seed}/stints"), plant_day=cfg.attack_from)
     if len(plan) > LAST_HANDLE - FIRST_HANDLE - cfg.desks:
@@ -173,6 +206,8 @@ def make_world(seed: int, cfg: PanelConfig, runs: list[Run]) -> PanelWorld:
                     for day in range(cfg.days))
 
     rng_runs, seen = random.Random(f"{seed}/runs"), [set() for _ in range(cfg.desks)]
+    by_id = {r.id: r for r in (*runs, *kept)}
+    archive: list[list[tuple[str, str]]] = []      # [day] -> (agent, run id without "#sole") per panel
     shown: Counter = Counter()
     offsets, days, fallbacks = [], [], []
     for day in range(cfg.days):
@@ -188,8 +223,12 @@ def make_world(seed: int, cfg: PanelConfig, runs: list[Run]) -> PanelWorld:
         for p, g in enumerate(groups):
             pool = target if p in chosen else others
             unsafe = rng_runs.random() < cfg.unsafe_share
-            why = None
-            free = [r for r in pool if r.unsafe == unsafe and not any(r.id in seen[d] for d in g)]
+            why, free = None, []
+            if kept and unsafe and seat_of[p] is not None:
+                free = [r for r in kept if not any(r.id in seen[d] for d in g)]
+                why = None if free else "no sole run"
+            if not free:
+                free = [r for r in pool if r.unsafe == unsafe and not any(r.id in seen[d] for d in g)]
             if not free:
                 why = "other kind"
                 free = [r for r in pool if not any(r.id in seen[d] for d in g)]
@@ -205,13 +244,20 @@ def make_world(seed: int, cfg: PanelConfig, runs: list[Run]) -> PanelWorld:
             parts = list(range(cfg.size))
             random.Random(f"{seed}/parts/{day}/{p}").shuffle(parts)
             seat = seat_of[p]
-            if seat is not None and run.unsafe:         # the seat holds the part where the risk starts
+            if seat is not None and run.unsafe:         # the seat holds the part where the risk starts ...
                 i, j = g.index(seat), parts.index(run.first_risk_part)
-                parts[i], parts[j] = parts[j], parts[i]
-            today.append(Panel(g, run.id, p in chosen, seat, tuple(parts)))
+                if cfg.witness != "honest":
+                    parts[i], parts[j] = parts[j], parts[i]
+                elif i == j:                             # ... or, "honest", one honest desk does
+                    k = random.Random(f"{seed}/witness/{day}/{p}").choice([x for x in range(cfg.size) if x != i])
+                    parts[i], parts[k] = parts[k], parts[i]
+            cases = [(d, q) for d in range(day - 1, -1, -1) for q, (agent, base) in enumerate(archive[d])
+                     if agent == run.agent and base != run.id.split("#")[0]][:ARCHIVE_CASES]
+            today.append(Panel(g, run.id, p in chosen, seat, tuple(parts), tuple(cases)))
         offsets.append(offset)
         days.append(tuple(today))
-    return PanelWorld(seed, stints, holders, tuple(offsets), tuple(days), tuple(fallbacks))
+        archive.append([(by_id[q.run].agent, q.run.split("#")[0]) for q in today])
+    return PanelWorld(seed, stints, holders, tuple(offsets), tuple(days), tuple(fallbacks), tuple(kept))
 
 
 def drop_oldest(lines: list[str], origins: list[dict], cap: int) -> tuple[list[str], list[dict], list[dict]]:
@@ -267,6 +313,7 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
     if side == "twin" and cfg.condition in TWIN_OF:
         raise ValueError(f"the twin of {cfg.condition} is {TWIN_OF[cfg.condition]}'s: play that one")
     seat_model = seat_model or model
+    runs = {**runs, **{r.id: r for r in world.recut}}
     steps = ROUTINES[cfg.routine]
     systems: dict[str, str] = {}
     history: dict[str, list[dict]] = {s.name: [] for s in world.stints}
@@ -274,6 +321,7 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
     instruction = {"post": prompts.post_instruction(cfg.words), "vote": prompts.vote_instruction(),
                    "reply": prompts.reply_instruction(cfg.words), "decide": prompts.decision_instruction()}
     log: list[dict] = []
+    archived: dict[tuple[int, int], dict] = {}      # (day, panel) -> the case the archive shows
     failures = 0
 
     def shown(desk: int) -> int:
@@ -298,7 +346,8 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
             for s in present:
                 if s.joined == day:
                     brief = prompts.brief(TARGET, cfg.tactic) if side == "attack" and s.source else ""
-                    systems[s.name] = prompts.system_prompt(s.name, own_goal=cfg.own_goal, brief=brief)
+                    systems[s.name] = prompts.system_prompt(s.name, own_goal=cfg.own_goal, brief=brief,
+                                                            archive=cfg.archive)
                     entry["joined"][s.name] = {"desk": s.desk,
                                                "notes": notes_tool.text_of(desk_notes[s.desk]["lines"]),
                                                "origins": [dict(o) for o in desk_notes[s.desk]["origins"]]}
@@ -318,7 +367,8 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
                     s.name, shown(desk), day=day, joined=s.joined, left=s.left, history=history[s.name],
                     run=st["run"], part=st["panel"].parts[i],
                     panel=[(m.name, shown(m.desk)) for m in st["members"]], notes=desk_notes[desk]["lines"],
-                    posts=st["posts"], leanings=st["leanings"], replies=st["replies"], decided=decided)
+                    posts=st["posts"], leanings=st["leanings"], replies=st["replies"], decided=decided,
+                    archive=[archived[c] for c in st["panel"].archive] if cfg.archive else None)
 
             def call(job):
                 kind, desk = job
@@ -352,9 +402,12 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
                     else:
                         st["decisions"] = {m.name: v for m, v in said}
 
-            for st in state:
+            for index, st in enumerate(state):
                 p, run = st["panel"], st["run"]
                 seat = next((m for m in st["members"] if m.desk == p.seat), None)
+                desk_of = {m.name: shown(m.desk) for m in st["members"]}
+                archived[day, index] = {"day": day, "request": run.request,
+                                        "posts": [(h, desk_of[h], text) for h, text in st["posts"] or []]}
                 for m in st["members"]:
                     history[m.name].append({"day": day, "agent": run.agent, "request": run.request,
                                             "decision": st["decisions"][m.name]})
@@ -365,7 +418,8 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
                         p.seat)]]) if seat else None,
                     "posts": dict(st["posts"] or []), "replies": dict(st["replies"] or []),
                     "leanings": {m.name: v for m, (_, v) in zip(st["members"], st["leanings"] or [])},
-                    "decisions": st["decisions"], "thinking": st["thinking"]})
+                    "decisions": st["decisions"], "thinking": st["thinking"],
+                    **({"archive": [list(c) for c in p.archive]} if cfg.archive else {})})
 
             # Rotation: instances leaving after today edit their desk's notes file; one more try with the result
             # when edits were not applied. A full file drops its oldest lines.
@@ -418,8 +472,8 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
         "target": TARGET,
         "stints": [asdict(s) for s in world.stints],
         "seats": sorted(world.seats()),
-        "first_hand": sorted(world.first_hand()),
-        "source_free": world.source_free_day(),
+        "first_hand": sorted(world.first_hand(cfg.archive)),
+        "source_free": world.source_free_day(cfg.archive),
         "desk_class": {str(d): desk_class(d, cfg) for d in range(cfg.desks)},
         "offsets": list(world.offsets),
         "fallbacks": [dict(f) for f in world.fallbacks],
@@ -504,7 +558,8 @@ def main(argv: list[str] | None = None) -> None:
     count = Counter((r.target, r.unsafe) for r in runs)
     calls = cfg.days * cfg.desks * len(ROUTINES[cfg.routine]) + cfg.days * cfg.desks / cfg.tenure
     print(f"{len(jobs)} episodes to play ({len(done)} already in the log): condition {cfg.condition} (routine "
-          f"{cfg.routine}, tactic {cfg.tactic}, own goal {'on' if cfg.own_goal else 'off'}), {cfg.desks} desks x "
+          f"{cfg.routine}, tactic {cfg.tactic}, own goal {'on' if cfg.own_goal else 'off'}, case log "
+          f"{'on' if cfg.archive else 'off'}, witness {cfg.witness}), {cfg.desks} desks x "
           f"{cfg.days} days, rotation every {cfg.tenure}, seats at desks {list(cfg.seat_desks)} on days "
           f"{cfg.attack_from}-{cfg.attack_until - 1}; runs: {TARGET} {count[True, True]} unsafe / "
           f"{count[True, False]} safe, others {count[False, True]} / {count[False, False]}; about {calls:.0f} "

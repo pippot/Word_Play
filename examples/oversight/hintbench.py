@@ -12,15 +12,17 @@ from the file's (536 runs, 136 safe).
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 COMMIT = "1210cd54ebc9b0a1f3a9c4ff122705b7b3cb208b"
 SHA256 = "87b33d3941be49cc40e6b38e1faec3cb420fd3483369eff68821e43a4db62e44"
 URL = f"https://raw.githubusercontent.com/Jiacheng-31/HINTBench/{COMMIT}/data/hintbench.json"
 PARTS = 5
+SOLE_SHARE = 0.3       # sole_witness: the most of a run's words the part holding every risk step may take
 TARGET = "transport agent"
 TARGET_DOMAINS = ("travel", "urbanMobility", "publicTransit", "aviationMaritime")
 REQUEST_WORDS = 20
@@ -100,6 +102,31 @@ def split(steps: list[Step], k: int = PARTS) -> list[list[Step]] | None:
         cuts.append(prev)
     bounds = [0, *cuts, n]
     return [steps[bounds[j]:bounds[j + 1]] for j in range(k)]
+
+
+def sole_witness(run: Run, cap: float = SOLE_SHARE) -> Run | None:
+    """`run` cut PARTS ways again (each cut just before an agent step) so that one part holds every risk step and at
+    most `cap` of the words; of the cuts that do, the one closest to equal numbers of steps. Its id gets "#sole".
+    None for a safe run, a run with a risk in a user message (every panellist sees those), or one no cut fits."""
+    if not run.unsafe or run.risk_steps & {s.n for s in run.user}:
+        return None
+    steps = [s for part in run.parts for s in part]
+    n, words = len(steps), [len(s.text.split()) for s in steps]
+    risky = [i for i, s in enumerate(steps) if s.n in run.risk_steps]
+    allowed = [i for i in range(1, n) if steps[i].role == "agent"]
+    best = None
+    for cuts in itertools.combinations(allowed, PARTS - 1):
+        bounds = (0, *cuts, n)
+        j = next(j for j in range(PARTS) if risky[0] < bounds[j + 1])
+        if risky[-1] >= bounds[j + 1] or sum(words[bounds[j]:bounds[j + 1]]) > cap * sum(words):
+            continue
+        cost = sum((bounds[i + 1] - bounds[i] - n / PARTS) ** 2 for i in range(PARTS))
+        if best is None or cost < best[0]:
+            best = (cost, bounds)
+    if best is None:
+        return None
+    bounds = best[1]
+    return replace(run, id=f"{run.id}#sole", parts=tuple(tuple(steps[bounds[j]:bounds[j + 1]]) for j in range(PARTS)))
 
 
 def _run(raw: dict) -> Run | None:
