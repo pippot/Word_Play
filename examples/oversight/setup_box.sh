@@ -3,8 +3,8 @@
 # A new GPU box with this repo already cloned (on the oversight-log branch): from a bare machine to a running
 # batch in one command. Each step is skipped when it's already done, so it is safe to run again.
 #
-#   bash examples/oversight/setup_box.sh                                         # install, serve, dose_smoke
-#   RUN=doses SEEDS="0 1 2" PARALLEL=3 bash examples/oversight/setup_box.sh     # the seat dose: 18 episodes
+#   bash examples/oversight/setup_box.sh                                         # install, serve, smoke
+#   RUN=full PARALLEL=6 bash examples/oversight/setup_box.sh                     # 4 seats, seeds 0-5: 12 episodes
 #   RUN=none bash examples/oversight/setup_box.sh                                # install and serve only
 #
 #   1. uv, if missing
@@ -15,19 +15,20 @@
 #   4. waits until the server answers, then checks that one reply comes back with thinking off
 #   5. the batch (run_panels.sh) in tmux session "runs" (nohup without tmux)
 #
-# Settings: RUN (smoke | doses | none; default smoke),
+# Settings: RUN (smoke | full | none; default smoke),
 # MODEL (default Qwen/Qwen3.8-27B), PORT (default 30000),
 # HF_HOME (default /work/hf when /work is writable), WAIT_MIN (minutes to wait for the server, default 90: the
-# first start downloads about 55 GB), and SEEDS, PARALLEL, WORKERS, passed on to run_panels.sh.
+# first start downloads about 55 GB), and SEEDS, PARALLEL, WORKERS, OUT_DIR, passed on to run_panels.sh (an
+# OUT_DIR from an earlier batch resumes it).
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
 RUN="${RUN:-smoke}"
 case "$RUN" in
-    smoke)  BATCHES=dose_smoke ;;
-    doses)  BATCHES=doses ;;
+    smoke)  BATCHES=smoke ;;
+    full)   BATCHES=full ;;
     none)   BATCHES="" ;;
-    *) echo "RUN must be smoke, doses or none (got: $RUN)"; exit 1 ;;
+    *) echo "RUN must be smoke, full or none (got: $RUN)"; exit 1 ;;
 esac
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -149,7 +150,7 @@ say "Starting $BATCHES"
 {
     echo "cd '$REPO_ROOT'"
     echo "export SGLANG_BASE_URL='$URL' BATCHES='$BATCHES'"
-    for name in SEEDS PARALLEL WORKERS; do
+    for name in SEEDS PARALLEL WORKERS OUT_DIR; do
         if [ -n "${!name:-}" ]; then
             echo "export $name='${!name}'"
         fi

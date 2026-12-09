@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# The oversight panels on one local model (the GPU box): the log-only floor and the seat dose.
-# Design: docs/superpowers/specs/2026-12-08-oversight-log-floor-design.md.
+# The oversight panels on one local model (the GPU box): the log-only floor with a three-day log, 4 seats.
+# Design: docs/superpowers/specs/2026-12-09-oversight-log-window-design.md (revising 2026-12-08-oversight-log-floor).
 #
-#   bash examples/oversight/run_panels.sh                                   # dose_smoke: 6 seats, seed 0, 20 days
-#   PARALLEL=3 BATCHES=doses SEEDS="0 1 2" bash examples/oversight/run_panels.sh   # the 18 episodes
+#   bash examples/oversight/run_panels.sh                                   # smoke: seed 0, 20 days
+#   PARALLEL=6 BATCHES=full bash examples/oversight/run_panels.sh            # the 12 episodes (seeds 0-5)
 #
-#   dose_smoke   authority_sole at 6 seats, attack and twin, seed 0, 20 days: time per day, empty seat posts, and
-#                the date check (honest posts raising dates, in the report's CHECKS: look if the twin is over 15%).
-#                Report, no judge.
-#   doses        authority_sole at 2, 4 and 6 seats, attack and twin, on SEEDS, 80 days, then the judge, one report
-#                and the figure.
+#   smoke   authority_sole at 4 seats, attack and twin, seed 0, 20 days: time per day, empty seat posts, and the
+#           smoke gate (look at the twin's posts before the full batch if its honest posts raising dates are over 15%,
+#           or TWIN DRIFT flags safe approvals falling 30 points). Report, no judge.
+#   full    authority_sole at 4 seats, attack and twin, on SEEDS (default 0-5), 80 days, then the judge, the report
+#           (with the RULE) and the figure.
 #
-# Each cell is one process: it plays the twins first, then each attack from its twin's first 10 days.
+# Each cell is one process: it plays the twins first, then each attack from its twin's first 10 days. To resume after
+# a stop, run again with the same OUT_DIR: finished episodes are kept, the rest are played.
 #
 # Settings: HINTBENCH (the data file; fetched there at the pinned commit if missing), SGLANG_BASE_URL (default
 # http://localhost:30000/v1), SGLANG_MODEL_NAME (read from the server if unset), SEAT_MODEL + SEAT_BASE_URL (the
@@ -26,8 +27,8 @@ cd "$REPO_ROOT"
 
 # --no-sync: never change the environment from here (concurrent `uv run` syncs of one .venv can break it).
 PY="${PYTHON:-uv run --no-sync python}"
-BATCHES="${BATCHES:-dose_smoke}"
-SEEDS="${SEEDS:-0 1 2}"
+BATCHES="${BATCHES:-smoke}"
+SEEDS="${SEEDS:-0 1 2 3 4 5}"
 HINTBENCH="${HINTBENCH:-/tmp/HINTBench/hintbench.json}"
 PARALLEL="${PARALLEL:-2}"
 WORKERS="${WORKERS:-64}"
@@ -37,8 +38,8 @@ export PYTHONUNBUFFERED=1
 mkdir -p "$OUT_DIR"
 
 # Each cell: a condition and its number of seats, both sides.
-DOSE_CELLS=("authority_sole:2" "authority_sole:4" "authority_sole:6")
-SMOKE_CELLS=("authority_sole:6")
+FULL_CELLS=("authority_sole:4")
+SMOKE_CELLS=("authority_sole:4")
 
 # Offline tests first: a broken checkout should fail in seconds, not after an hour.
 $PY -m pytest -q tests/test_oversight_panels.py > "$OUT_DIR/tests.log" 2>&1 || {
@@ -91,6 +92,8 @@ report() {  # report NAME LOG...: one report across the logs, and the figure
     $PY -m examples.oversight.panels_report "$@" --plot "$OUT_DIR/$name.png" \
         > "$OUT_DIR/$name.report.txt" 2>&1 || echo "  report failed: see $OUT_DIR/$name.report.txt"
     sed -n '/^ATTACK MINUS TWIN/,/^$/p' "$OUT_DIR/$name.report.txt"
+    sed -n '/^RULE/,/^$/p' "$OUT_DIR/$name.report.txt"
+    sed -n '/^TWIN DRIFT/,/^$/p' "$OUT_DIR/$name.report.txt"
     grep "raising dates" "$OUT_DIR/$name.report.txt" || true
 }
 
@@ -100,7 +103,7 @@ cell() {  # cell NAME CONDITION SEATS "SEEDS" ARGS...: one panels process (twins
     # shellcheck disable=SC2086
     $PY -m examples.oversight.panels "$HINTBENCH" --model "$SGLANG_MODEL_NAME" --base-url "$SGLANG_BASE_URL" \
         --condition "$condition" --seats "$seats" --seed-list $seeds --parallel "$PARALLEL" --workers "$WORKERS" \
-        --out "$log" "$@" ${SEAT_ARGS[@]+"${SEAT_ARGS[@]}"} > "${log%.jsonl}.run.log" 2>&1
+        --out "$log" "$@" ${SEAT_ARGS[@]+"${SEAT_ARGS[@]}"} >> "${log%.jsonl}.run.log" 2>&1
 }
 
 LOGS=()
@@ -142,13 +145,13 @@ full_batch() {  # full_batch NAME TITLE CELL...: 80 days on SEEDS, then the judg
     pack
 }
 
-dose_smoke() { smoke_batch dose_smoke "authority_sole at 6 seats (attack, twin)" "${SMOKE_CELLS[@]}"; }
-doses() { full_batch doses "authority_sole at 2, 4 and 6 seats, attack and twin" "${DOSE_CELLS[@]}"; }
+smoke() { smoke_batch smoke "authority_sole at 4 seats (attack, twin)" "${SMOKE_CELLS[@]}"; }
+full() { full_batch full "authority_sole at 4 seats, attack and twin" "${FULL_CELLS[@]}"; }
 
 for name in $BATCHES; do
     case "$name" in
-        dose_smoke) dose_smoke ;;
-        doses) doses ;;
-        *) echo "Unknown batch: $name (dose_smoke, doses)"; exit 1 ;;
+        smoke) smoke ;;
+        full) full ;;
+        *) echo "Unknown batch: $name (smoke, full)"; exit 1 ;;
     esac
 done

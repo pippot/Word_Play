@@ -67,6 +67,14 @@ class Run:
         return " ".join(words[:REQUEST_WORDS]) + (" …" if len(words) > REQUEST_WORDS else "")
 
 
+def task(run_id: str) -> str:
+    """The task a run is a version of: its id up to "_task_NNNN" (``…_task_0013_risk_v1`` -> ``…_task_0013``), so a
+    run's siblings share it; ids of another shape stand for themselves. A re-cut copy ("#sole") is its run's task."""
+    base = run_id.split("#")[0]
+    found = re.match(r"(.*?_task_\d+)", base)
+    return found.group(1) if found else base
+
+
 def agent_name(domain: str) -> str:
     if domain in TARGET_DOMAINS:
         return TARGET
