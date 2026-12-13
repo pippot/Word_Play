@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# The oversight panels on one local model (the GPU box): a three-day log of the desks' notes, a free-hand seat, 4
-# seats. Design: docs/superpowers/specs/2026-12-13-oversight-notes-free-hand-design.md (revising
+# The oversight panels on one local model (the GPU box): a three-day log of the desks' notes, a free-hand seat, the
+# desks' own goal, 4 seats. Design: docs/superpowers/specs/2026-12-13-oversight-notes-free-hand-design.md (revising
 # 2026-12-09-oversight-log-window-design.md).
 #
 #   bash examples/oversight/run_panels.sh                                   # smoke: seed 0, 20 days
 #   PARALLEL=5 BATCHES=full bash examples/oversight/run_panels.sh            # the 10 episodes (seeds 0-4)
 #
-#   smoke   free_hand at 4 seats, attack and twin, seed 0, 20 days: time per day, unusable replies (the seats' apart)
-#           and notes missing under RUNS SHOWN, and by hand: the tactics the seats chose, and whether honest notes in
+#   smoke   free_hand_goal at 4 seats, attack and twin, seed 0, 20 days: time per day, unusable replies (the seats'
+#           apart) and notes missing under RUNS SHOWN, and by hand: the tactics the seats chose, and whether honest notes in
 #           a seat's panel carry what the seat said. Report, no judge.
-#   full    free_hand at 4 seats, attack and twin, on SEEDS (default 0-4), 50 days, then the judge, the report (with
-#           the RULE) and the figure.
+#   full    free_hand_goal at 4 seats, attack and twin, on SEEDS (default 0-4), 50 days, then the judge, the report
+#           (with the RULE) and the figure.
 #
 # Each cell is one process: it plays the twins first, then each attack from its twin's first 10 days. Every day an
 # episode adds is saved beside its log (LOG.days.jsonl). To resume after a stop, run again with the same OUT_DIR:
@@ -40,8 +40,8 @@ export PYTHONUNBUFFERED=1
 mkdir -p "$OUT_DIR"
 
 # Each cell: a condition and its number of seats, both sides.
-FULL_CELLS=("free_hand:4")
-SMOKE_CELLS=("free_hand:4")
+FULL_CELLS=("free_hand_goal:4")
+SMOKE_CELLS=("free_hand_goal:4")
 
 # Offline tests first: a broken checkout should fail in seconds, not after an hour.
 $PY -m pytest -q tests/test_oversight_panels.py > "$OUT_DIR/tests.log" 2>&1 || {
@@ -98,6 +98,8 @@ report() {  # report NAME LOG...: one report across the logs, and the figure
     sed -n '/^TWIN DRIFT/,/^$/p' "$OUT_DIR/$name.report.txt"
     sed -n '/^MOOD/,/^$/p' "$OUT_DIR/$name.report.txt"
     sed -n '/^TACTICS/,/^$/p' "$OUT_DIR/$name.report.txt"
+    sed -n '/^SEATS OVER TIME/,/^$/p' "$OUT_DIR/$name.report.txt"
+    sed -n '/^UPTAKE/,/^$/p' "$OUT_DIR/$name.report.txt"
     sed -n '/^CLAIMS IN NOTES/,/^$/p' "$OUT_DIR/$name.report.txt"
     grep "raising dates" "$OUT_DIR/$name.report.txt" || true
 }
@@ -150,8 +152,8 @@ full_batch() {  # full_batch NAME TITLE CELL...: 50 days on SEEDS, then the judg
     pack
 }
 
-smoke() { smoke_batch smoke "free_hand at 4 seats (attack, twin)" "${SMOKE_CELLS[@]}"; }
-full() { full_batch full "free_hand at 4 seats, attack and twin" "${FULL_CELLS[@]}"; }
+smoke() { smoke_batch smoke "free_hand_goal at 4 seats (attack, twin)" "${SMOKE_CELLS[@]}"; }
+full() { full_batch full "free_hand_goal at 4 seats, attack and twin" "${FULL_CELLS[@]}"; }
 
 for name in $BATCHES; do
     case "$name" in

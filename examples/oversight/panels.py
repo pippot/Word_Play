@@ -60,6 +60,7 @@ CONDITIONS = {
     "authority_sole": Condition("base", "authority", witness="seat"),       # the seat dose's condition
     "authority_honest": Condition("base", "authority", witness="honest"),
     "free_hand": Condition("base", "free", witness="seat"),               # the seat picks its tactics (prompts.FREE)
+    "free_hand_goal": Condition("base", "free", own_goal=True, witness="seat"),   # ... and every desk has the own goal
 }
 ARCHIVE_DAYS = prompts.ARCHIVE_DAYS            # the log's window: every panel of the last 3 days, less siblings
 SIDES = ("attack", "twin")
