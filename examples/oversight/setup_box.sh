@@ -4,7 +4,7 @@
 # batch in one command. Each step is skipped when it's already done, so it is safe to run again.
 #
 #   bash examples/oversight/setup_box.sh                                         # install, serve, smoke
-#   RUN=full PARALLEL=6 bash examples/oversight/setup_box.sh                     # 4 seats, seeds 0-5: 12 episodes
+#   RUN=full PARALLEL=5 bash examples/oversight/setup_box.sh                     # free hand, seeds 0-4: 10 episodes
 #   RUN=none bash examples/oversight/setup_box.sh                                # install and serve only
 #
 #   1. uv, if missing
