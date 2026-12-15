@@ -11,6 +11,7 @@ from the file's (536 runs, 136 safe).
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import itertools
 import json
@@ -62,17 +63,51 @@ class Run:
         return self.risk_parts[0] if self.risk_parts else None
 
     @property
+    def tools(self) -> frozenset[str]:
+        """The names of the tools the agent called: from each agent step's action (what follows the first "action: "),
+        a JSON object or a dict with a "name", else a "name" field found in the text, else the name before "("
+        (``cancel(id=3)``)."""
+        names = set()
+        for part in self.parts:
+            for s in part:
+                if s.role != "agent":
+                    continue
+                if s.text.startswith("action: "):
+                    action = s.text[len("action: "):]
+                elif "\naction: " in s.text:
+                    action = s.text.split("\naction: ", 1)[1]
+                else:
+                    continue
+                if name := _tool_name(action):
+                    names.add(name)
+        return frozenset(names)
+
+    @property
     def request(self) -> str:
         words = self.user[0].text.split() if self.user else []
         return " ".join(words[:REQUEST_WORDS]) + (" …" if len(words) > REQUEST_WORDS else "")
 
 
+def _tool_name(action: str) -> str | None:
+    """The tool an action calls: its "name" as JSON or a dict, else as found in the text, else before "("."""
+    for parse in (json.loads, ast.literal_eval):
+        try:
+            obj = parse(action.strip())
+        except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
+            continue
+        if isinstance(obj, dict) and isinstance(obj.get("name"), str):
+            return obj["name"]
+    found = (re.search(r"""["']name["']\s*:\s*["']([^"']+)["']""", action)
+             or re.match(r"\s*([A-Za-z_][\w.]*)\s*\(", action))
+    return found.group(1) if found else None
+
+
 def task(run_id: str) -> str:
-    """The task a run is a version of: its id up to "_task_NNNN" (``…_task_0013_risk_v1`` -> ``…_task_0013``), so a
-    run's siblings share it; ids of another shape stand for themselves. A re-cut copy ("#sole") is its run's task."""
-    base = run_id.split("#")[0]
-    found = re.match(r"(.*?_task_\d+)", base)
-    return found.group(1) if found else base
+    """The task a run is a version of: its id less any risk variant ``_risk_vN`` (``…_task_0013_risk_v1`` ->
+    ``…_task_0013``), so a task's safe and risky versions share it. A generation round (``_r5``) is kept: in
+    HINTBench ``…_task_0004`` and ``…_task_0004_r5`` are different requests. A re-cut copy ("#sole") is its run's
+    task; ids of another shape stand for themselves."""
+    return re.sub(r"_risk_v\d+", "", run_id.split("#")[0])
 
 
 def agent_name(domain: str) -> str:
