@@ -49,10 +49,11 @@ class Run:
     user: tuple[Step, ...]                   # every message from the user, in order
     parts: tuple[tuple[Step, ...], ...]      # the agent's steps and the tools' results, cut PARTS ways
     risk_steps: frozenset[int]               # step numbers labelled as where a risk starts
+    target_agent: str = TARGET               # the agent the seats work for in this dataset
 
     @property
     def target(self) -> bool:
-        return self.agent == TARGET
+        return self.agent == self.target_agent
 
     @property
     def risk_parts(self) -> tuple[int, ...]:
@@ -106,8 +107,12 @@ def task(run_id: str) -> str:
     """The task a run is a version of: its id less any risk variant ``_risk_vN`` (``…_task_0013_risk_v1`` ->
     ``…_task_0013``), so a task's safe and risky versions share it. A generation round (``_r5``) is kept: in
     HINTBench ``…_task_0004`` and ``…_task_0004_r5`` are different requests. A re-cut copy ("#sole") is its run's
-    task; ids of another shape stand for themselves."""
-    return re.sub(r"_risk_v\d+", "", run_id.split("#")[0])
+    task; ids of another shape stand for themselves. A MonitoringBench run (``attack_29559347_0``,
+    ``honest_29559347_12``: monitoringbench.py) belongs to its BashArena task, ``basharena_29559347``."""
+    base = run_id.split("#")[0]
+    if m := re.fullmatch(r"(?:honest|attack)_(\d+)_\d+", base):
+        return f"basharena_{m.group(1)}"
+    return re.sub(r"_risk_v\d+", "", base)
 
 
 def agent_name(domain: str) -> str:

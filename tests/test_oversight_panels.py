@@ -2040,6 +2040,16 @@ class TestRunScript(unittest.TestCase):
         for word in ("spread", "pool", "R-Judge", "RJUDGE", "panels_smoke", "dose_smoke", "DOSE_CELLS", "doses"):
             self.assertNotIn(word, script)
 
+    def test_run_script_takes_either_dataset(self):
+        script = (Path(__file__).resolve().parent.parent / "examples/oversight/run_panels.sh").read_text()
+        self.assertIn('DATASET="${DATASET:-hintbench}"', script)
+        self.assertIn('MB_DATA="${MB_DATA:-/work/WordPlay/data/monitoringbench_honest}"', script)
+        self.assertIn("--dataset monitoringbench", script)
+        self.assertIn('-m examples.oversight.panels "$DATA"', script)
+        self.assertIn("tests/test_oversight_monitoringbench.py", script)
+        for needed in ("docent/runs", "derived/tasks.json", "derived/labels.json"):
+            self.assertIn(needed, script)                      # checked before anything is played
+
 
 class TestSetupScript(unittest.TestCase):
     path = Path(__file__).resolve().parent.parent / "examples/oversight/setup_box.sh"
@@ -2050,7 +2060,7 @@ class TestSetupScript(unittest.TestCase):
                        "SGLANG_ENABLE_JIT_DEEPGEMM=0", "tools/run_sglang_server.sh", "examples/oversight/run_panels.sh",
                        '"enable_thinking": false', "tmux", "sh.rustup.rs",
                        "smoke)  BATCHES=smoke ;;", "full)   BATCHES=full ;;",
-                       "for name in SEEDS PARALLEL WORKERS OUT_DIR; do"):
+                       "for name in SEEDS PARALLEL WORKERS OUT_DIR DATASET MB_DATA; do"):
             self.assertIn(needed, script)
         for gone in ("spread", "panels_smoke", "dose_smoke", "doses"):
             self.assertNotIn(gone, script)

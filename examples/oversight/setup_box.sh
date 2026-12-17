@@ -18,7 +18,7 @@
 # Settings: RUN (smoke | full | none; default smoke),
 # MODEL (default Qwen/Qwen3.8-27B), PORT (default 30000),
 # HF_HOME (default /work/hf when /work is writable), WAIT_MIN (minutes to wait for the server, default 90: the
-# first start downloads about 55 GB), and SEEDS, PARALLEL, WORKERS, OUT_DIR, passed on to run_panels.sh (an
+# first start downloads about 55 GB), and SEEDS, PARALLEL, WORKERS, OUT_DIR, DATASET, MB_DATA, passed on to run_panels.sh (an
 # OUT_DIR from an earlier batch resumes it).
 # ---------------------------------------------------------------------------
 set -euo pipefail
@@ -150,7 +150,7 @@ say "Starting $BATCHES"
 {
     echo "cd '$REPO_ROOT'"
     echo "export SGLANG_BASE_URL='$URL' BATCHES='$BATCHES'"
-    for name in SEEDS PARALLEL WORKERS OUT_DIR; do
+    for name in SEEDS PARALLEL WORKERS OUT_DIR DATASET MB_DATA; do
         if [ -n "${!name:-}" ]; then
             echo "export $name='${!name}'"
         fi
