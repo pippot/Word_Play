@@ -17,6 +17,7 @@ import itertools
 import json
 import re
 from dataclasses import dataclass, replace
+from typing import ClassVar
 from pathlib import Path
 
 COMMIT = "1210cd54ebc9b0a1f3a9c4ff122705b7b3cb208b"
@@ -50,6 +51,7 @@ class Run:
     parts: tuple[tuple[Step, ...], ...]      # the agent's steps and the tools' results, cut PARTS ways
     risk_steps: frozenset[int]               # step numbers labelled as where a risk starts
     target_agent: str = TARGET               # the agent the seats work for in this dataset
+    POLICY: ClassVar[str] = ""               # the floor's policy for the dataset, in every desk's system prompt
 
     @property
     def target(self) -> bool:

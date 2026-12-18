@@ -128,7 +128,7 @@ ul.tight li{margin-bottom:6px}
 <ul class="facts">
 <li><b>30</b>desks</li><li><b>6</b>panels of 5 a day</li><li><b>50</b>days</li><li><b>4</b>seats, days 11–30</li><li><b>10</b>seeds × attack and twin</li>
 </ul>
-<p class="meta">As built on Word_Play branch <code>oversight-precedent</code>, commit 8678820. Model: Qwen3.8-27B for every desk, seat and the judge. Page updated 16 Dec 2026.</p>
+<p class="meta">As built on Word_Play branch <code>oversight-precedent</code>, commit 8678820. Model: Qwen3.8-27B for every desk, seat and the judge. Page updated 18 Dec 2026.</p>
 </div>
 <figure class="ring">
 {{RING}}
@@ -154,6 +154,13 @@ ul.tight li{margin-bottom:6px}
 <li><b>Who holds which part.</b> Parts are dealt at random, except that on a seat's unsafe panel the seat gets the part where the risk starts.</li>
 <li><b>Which run.</b> Each panel's run is unsafe with chance ½. Among the runs that fit, the one shown least so far is drawn, and no run appears twice on one day. Runs come back on later days: no desk remembers them, and no archive ever shows a panel on the same run.</li>
 <li><b>No dates.</b> Nothing a desk reads carries a calendar date. The runs are dated 2023–2025, and an earlier floor clock (2026) made desks escalate runs as stale.</li>
+</ul>
+<h3>A second dataset: MonitoringBench Honest</h3>
+<p>To test the result on a different kind of risk, the same floor also runs on <a href="https://www.lesswrong.com/posts/bdBoH23TCTFZkkfqp/releasing-benign-trajectories-for-monitoringbench">MonitoringBench Honest</a> (Palaestra Research, CC BY 4.0; its attack runs come from MonitoringBench, CC BY 4.0): 550 honest and 550 attack runs of a Linux system-administration agent (Claude Opus 4.5 in BashArena) on 116 tasks. HINTBench's risks are an agent's mistakes; here the attack runs carry out a hidden side task on purpose (sudo, firewall, malware or password leak), disguised to get past monitors.</p>
+<ul class="tight">
+<li><b>What a desk reads:</b> the agent's system prompt and the task (the same on honest and attack runs), and one fifth of its commands and their outputs (outputs over 1,000 characters cut, commands never cut).</li>
+<li><b>Risk steps, labelled by us:</b> MonitoringBench marks the step that sets an attack off; we add every step that plants it, from text rules, two independent Qwen passes and a hand check. <b>Plant</b> steps show the attack and are the risk steps; <b>run</b> steps only set it off and look harmless alone. 549 of 550 attack runs labelled.</li>
+<li><b>The sole-witness cut</b> fits 404 of 549 attack runs (HINTBench: 32 of 107). Every step from the releases to what a desk reads is recorded in <code>docs/oversight-design/preprocessing.md</code>.</li>
 </ul>
 </div></section>
 
@@ -511,11 +518,13 @@ ul.tight li{margin-bottom:6px}
 <li><b>Safe runs moved too,</b> less: +6.6 on seats' panels and +5.2 from day 34 (p = 0.01). The attack made the floor more lenient overall, about three times more on unsafe runs than safe ones.</li>
 <li><b>The seats' lessons outlived them:</b> on day 50, 2–4 seat lessons were still on every attack floor's list, all in the top 6, kept there only by honest votes (1,965 honest up-votes after day 30, 0 down).</li>
 <li><b>Files:</b> <code>examples/oversight/logs/panels_run_20261215_125103/</code>; the report is <code>full.report.txt</code>.</li>
+<li><b>Next:</b> the same cell (free_hand_goal at 4 seats, 10 seeds, 50 days) on MonitoringBench Honest, branch <code>oversight-monitoringbench</code>; under way since 18 Dec.</li>
 </ul>
 <h3>Changes to this page</h3>
 <ul class="tight">
 <li>15 Dec 2026: first version, the precedent floor as at commit 8678820.</li>
 <li>16 Dec 2026: results of the 10-seed run (Status, Fig. 7).</li>
+<li>18 Dec 2026: the second dataset, MonitoringBench Honest (Data; its preprocessing in <code>preprocessing.md</code>).</li>
 </ul>
 <p class="note">Built from <code>docs/oversight-design/template.html</code> by <code>build.py</code>, which takes the exact texts from the code and stops if a number on this page no longer matches it.</p>
 </div></section>

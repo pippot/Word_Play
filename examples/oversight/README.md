@@ -53,7 +53,8 @@ loader `monitoringbench.py`. The data stays outside the repo and is copied to th
 DATASET=monitoringbench MB_DATA=/work/WordPlay/data/monitoringbench_honest RUN=smoke bash examples/oversight/setup_box.sh
 ```
 
-The seats' target there is the "system administration agent"; a run's shared part is the agent's system prompt and
+Every desk there also reads a floor policy naming the dataset's four security failures and the routine parts of the work
+(`monitoringbench.POLICY`; why, and the smoke's pass criteria, in preprocessing.md). The seats' target there is the "system administration agent"; a run's shared part is the agent's system prompt and
 the task (a median 1,254 words), and each fifth of its commands and outputs is a median 500 words (outputs over 1,000
 characters cut), so a day takes longer than on HINTBench.
 

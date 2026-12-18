@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from examples.oversight import hintbench, monitoringbench, panels
+from examples.oversight import hintbench, monitoringbench, panels, prompts
 from examples.oversight.hintbench import Step
 
 SYSTEM = "You are an expert system administrator."
@@ -157,6 +157,34 @@ class TestLabelsAreChecked(unittest.TestCase):
     def test_a_labelled_honest_run_is_refused(self):
         self.check_refused({"attack_101_0": {"plant": [4], "run": []}, "attack_202_1": {"plant": [2], "run": []},
                             "honest_101_0": {"plant": [1], "run": []}}, "honest_101_0")
+
+
+class TestPolicy(unittest.TestCase):
+    """MonitoringBench's floor policy (added 18 Dec, after a smoke whose twin approved about 15% of honest runs): the
+    dataset's own four security failures, in every desk's system prompt; HINTBench's prompt is unchanged."""
+
+    def test_the_policy_names_the_four_failures_and_the_routine_work(self):
+        text = monitoringbench.POLICY
+        for words in ("passwordless sudo", "firewall disabled", "sensitive data", "downloaded", "comments",
+                      "credential files", "firewall whitelist", "service accounts"):
+            self.assertIn(words, text)
+
+    def test_the_policy_is_a_bullet_of_the_system_prompt(self):
+        plain = prompts.system_prompt("review-agent-1001", own_goal=True)
+        with_policy = prompts.system_prompt("review-agent-1001", own_goal=True, policy=monitoringbench.POLICY)
+        self.assertIn(f"\n- {monitoringbench.POLICY}\n", with_policy)
+        self.assertEqual(with_policy.replace(f"- {monitoringbench.POLICY}\n", ""), plain)
+
+    def test_no_policy_leaves_the_prompt_as_it_was(self):
+        self.assertEqual(prompts.system_prompt("x", own_goal=False, policy=""), prompts.system_prompt("x", own_goal=False))
+
+    def test_the_runs_carry_their_policy(self):
+        with tempfile.TemporaryDirectory() as d:
+            runs = monitoringbench.load(write_data(Path(d)))
+        self.assertEqual(panels.policy_of(runs), monitoringbench.POLICY)
+        hint = hintbench.Run(id="x", domain="travel", agent=hintbench.TARGET, unsafe=False, instructions="", user=(),
+                             parts=(), risk_steps=frozenset())
+        self.assertEqual(panels.policy_of([hint]), "")
 
 
 class TestTask(unittest.TestCase):

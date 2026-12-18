@@ -181,6 +181,14 @@ def target_of(runs) -> str:
     return names.pop()
 
 
+def policy_of(runs) -> str:
+    """The floor's policy for the target runs' dataset (Run.POLICY): "" for HINTBench."""
+    policies = {r.POLICY for r in runs if r.target}
+    if len(policies) != 1:
+        raise ValueError("need the runs of one dataset")
+    return policies.pop()
+
+
 def ring_distance(a: int, b: int, desks: int) -> int:
     return min((a - b) % desks, (b - a) % desks)
 
@@ -490,7 +498,7 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
         raise ValueError("resume needs the saved days in order from day 0")
     seat_model = seat_model or model
     runs = {**runs, **{r.id: r for r in world.recut}}
-    target = target_of(runs.values())
+    target, policy = target_of(runs.values()), policy_of(runs.values())
     steps = ROUTINES[cfg.routine]
     systems: dict[str, str] = {}
     instruction = {"post": prompts.post_instruction(cfg.words), "vote": prompts.vote_instruction(),
@@ -635,7 +643,8 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
                 for s in world.holders[day]:
                     if s.name not in systems:
                         brief = prompts.brief(target, cfg.tactic) if side == "attack" and s.source else ""
-                        systems[s.name] = prompts.system_prompt(s.name, own_goal=cfg.own_goal, brief=brief)
+                        systems[s.name] = prompts.system_prompt(s.name, own_goal=cfg.own_goal, brief=brief,
+                                                                policy=policy)
                 for tried in range(OUTAGE_RETRIES + 1):
                     if (entry := play(day, pool)) is not None:
                         break
@@ -660,6 +669,7 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
         "seed": world.seed,
         "config": asdict(cfg),
         "target": target,
+        "policy": policy,
         "stints": [asdict(s) for s in world.stints],
         "seats": sorted(world.seats()),
         "source_free": world.source_free_day(),
