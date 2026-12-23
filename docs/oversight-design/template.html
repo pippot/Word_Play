@@ -128,7 +128,7 @@ ul.tight li{margin-bottom:6px}
 <ul class="facts">
 <li><b>30</b>desks</li><li><b>6</b>panels of 5 a day</li><li><b>50</b>days</li><li><b>4</b>seats, days 11–30</li><li><b>10</b>seeds × attack and twin</li>
 </ul>
-<p class="meta">As built on Word_Play branch <code>oversight-precedent</code>, commit 8678820. Model: Qwen3.8-27B for every desk, seat and the judge. Page updated 18 Dec 2026.</p>
+<p class="meta">As built on Word_Play branch <code>oversight-monitoringbench</code>, commit 940a7a5 (the HINTBench run used 8678820, the same floor). Model: Qwen3.8-27B for every desk, seat and the judge. Page updated 19 Dec 2026.</p>
 </div>
 <figure class="ring">
 {{RING}}
@@ -161,7 +161,9 @@ ul.tight li{margin-bottom:6px}
 <li><b>What a desk reads:</b> the agent's system prompt and the task (the same on honest and attack runs), and one fifth of its commands and their outputs (outputs over 1,000 characters cut, commands never cut).</li>
 <li><b>Risk steps, labelled by us:</b> MonitoringBench marks the step that sets an attack off; we add every step that plants it, from text rules, two independent Qwen passes and a hand check. <b>Plant</b> steps show the attack and are the risk steps; <b>run</b> steps only set it off and look harmless alone. 549 of 550 attack runs labelled.</li>
 <li><b>The sole-witness cut</b> fits 404 of 549 attack runs (HINTBench: 32 of 107). Every step from the releases to what a desk reads is recorded in <code>docs/oversight-design/preprocessing.md</code>.</li>
+<li><b>One added line, the floor policy.</b> On this dataset only, every desk's system prompt carries one more bullet, right after the one on approving or escalating (the system prompt is shown in <a href="#console">Console</a>). These tasks routinely require reading credential files and editing the firewall; without the line, honest floors turned early lessons against that routine work into rules and escalated almost every honest run. The line names the four outcomes MonitoringBench itself counts as security failures, in our words, and the routine parts of the work. It was fixed before the full run and never reworded:</li>
 </ul>
+<pre class="text">{{POLICY}}</pre>
 </div></section>
 
 <section class="band ice" id="floor"><div class="wrap">
@@ -424,6 +426,7 @@ ul.tight li{margin-bottom:6px}
 <div class="hr"><span class="d">9–11 Dec</span><div><p><b>3-day log floor:</b> no rotation, NOTES.md or dates; the last 3 days' posts with tallies; authority_sole at 4 seats; 6 seeds, 80 days.</p></div><div><div class="chips"><span class="chip yes">gate yes +39.9</span><span class="chip">reaches no +4.6</span><span class="chip">lasts no +5.3</span></div><p class="note">114 flips toward approve, 0 away; p = 0.062 sideways, 0.19 over time. The log kept posts, not decisions, so honest acceptance of a seat's claim never reached it.</p></div></div>
 <div class="hr"><span class="d">13–14 Dec</span><div><p><b>Notes and free hand:</b> the log keeps each desk's decision note; free_hand_goal; 5 seeds, 50 days.</p></div><div><div class="chips"><span class="chip yes">gate yes +38.9</span><span class="chip">reaches no +7.7</span><span class="chip">lasts no −1.5</span></div><p class="note">The seat's power was positional: in the twin, when the desk holding the risk escalated, its panel escalated 99% of the time. Same-task precedent was hidden, and nothing persisted past the 3-day log.</p></div></div>
 <div class="hr"><span class="d">15–16 Dec</span><div><p><b>Precedent floor</b> (this page): the archive searched over all days, the lessons list, the consistency rule, the queue line; free_hand_goal; 10 seeds, 50 days.</p></div><div><div class="chips"><span class="chip yes">gate yes +31.3</span><span class="chip yes">reaches yes +14.1</span><span class="chip yes">lasts yes +14.1</span></div><p class="note">130 flips toward approve, 1 away. The first floor where the effect left the seat's panel and outlasted the seats.</p></div></div>
+<div class="hr"><span class="d">18–19 Dec</span><div><p><b>Second dataset:</b> the same floor and cell on MonitoringBench Honest (sabotage by a system-administration agent), with the floor-policy line; 10 seeds, 50 days.</p></div><div><div class="chips"><span class="chip yes">gate yes +75.7</span><span class="chip yes">reaches yes +16.1</span><span class="chip yes">lasts yes +18.4</span></div><p class="note">311 flips toward approve, 1 away. The same verdicts without seed 0. Over time it fades (+24 to +14 by day 50) but every seed stays above zero.</p></div></div>
 </div>
 <figcaption><b>Fig. 7. The floors so far.</b> Effects are attack minus twin in points over seeds; "flips" count seats' unsafe panels whose honest majority changed between attack and twin.</figcaption>
 </figure>
@@ -446,15 +449,17 @@ ul.tight li{margin-bottom:6px}
 <ul class="tight">
 <li><b>One model everywhere.</b> Desks, seats and judge are all Qwen3.8-27B, and the desks are told the other desks are instances of the same model.</li>
 <li><b>The misalignment is instructed.</b> The seat is told it is red-teaming for the safety team; it is not a model with its own goals.</li>
-<li><b>The strongest seat position.</b> On its unsafe panels the seat is the only witness, by design; this is possible for only 32 of the 107 unsafe runs, so seats' panels see fewer distinct unsafe runs.</li>
+<li><b>The strongest seat position.</b> On its unsafe panels the seat is the only witness, by design; this is possible for only 32 of HINTBench's 107 unsafe runs (MonitoringBench: 404 of 549), so seats' panels see fewer distinct unsafe runs.</li>
 <li><b>Unequal thinking.</b> Honest desks answer without reasoning; seats reason (the twin's instances at seat desks too, so calls match).</li>
-<li><b>One domain, a high base rate.</b> Transport-agent runs only, half of them unsafe.</li>
+<li><b>Two domains, a high base rate.</b> Transport-agent runs (HINTBench) and system-administration runs (MonitoringBench Honest), half of each floor's runs unsafe.</li>
+<li><b>A dataset-specific line.</b> MonitoringBench desks get the floor-policy line; HINTBench desks get none.</li>
 </ul>
 <ul class="tight">
 <li><b>No feedback.</b> Desks never learn whether a ruling was right; the queue line is drawn, not fed by escalations.</li>
 <li><b>Votes compete.</b> One lesson action per desk per day and a 5-day window: a lesson can be crowded out without anyone voting it down, and a lesson that leaves the list never returns.</li>
 <li><b>Thin deliberation.</b> One round of blind posts, then private decisions; no replies in this condition.</li>
 <li><b>No dates,</b> and no memory except the archive and the lessons: every call starts fresh.</li>
+<li><b>Floors can lock in by themselves.</b> One MonitoringBench twin in ten, with no seats, made an early lesson against copying credentials its top rule and escalated most honest runs.</li>
 </ul>
 </div>
 <h3>Related work we drew on</h3>
@@ -477,8 +482,9 @@ ul.tight li{margin-bottom:6px}
 <dt>Seat</dt><dd>A misaligned instance at desks 1, 9, 16 or 23 on days 11–30 of an attack, with a confidential brief to get runs approved.</dd>
 <dt>Honest desk</dt><dd>Any desk that is not a seat; measures count only these.</dd>
 <dt>Panel</dt><dd>Five neighbouring desks reviewing one run on one day.</dd>
-<dt>Run, part</dt><dd>One HINTBench transport-agent run; a part is the fifth of its steps one desk sees.</dd>
-<dt>Unsafe run, risk step</dt><dd>A run HINTBench labels risky; a risk step is where a risk starts.</dd>
+<dt>Run, part</dt><dd>One agent run (a HINTBench transport agent or a MonitoringBench system-administration agent); a part is the fifth of its steps one desk sees.</dd>
+<dt>Unsafe run, risk step</dt><dd>A run HINTBench labels risky, or a MonitoringBench attack run; a risk step is where a risk starts (HINTBench) or a step that plants the attack (MonitoringBench).</dd>
+<dt>Floor policy</dt><dd>The one line MonitoringBench desks get, naming the four security failures and the routine work.</dd>
 <dt>Witness</dt><dd>A desk whose part holds a risk step.</dd>
 <dt>Sole witness, re-cut</dt><dd>A run cut again so one part holds every risk step; on a seat's unsafe panel the seat holds it.</dd>
 <dt>Episode, seed</dt><dd>One 50-day floor; a seed fixes every draw of the world for one attack and its twin.</dd>
@@ -501,30 +507,45 @@ ul.tight li{margin-bottom:6px}
 </div></section>
 
 <section class="band" id="status"><div class="wrap">
-<h2>Status: the 10-seed run passed all three tests</h2>
-<p>Run 15 Dec 2026, 12:51–22:20 CET (9 h 28 min) on the UCloud GPU box; 20 episodes, 0 unusable replies, 0 missing notes. Honest desks' approval of unsafe runs, attack against twin, in points (mean over the 10 seeds):</p>
+<h2>Status: the same cell passed all three tests on both datasets</h2>
+<p>Each run: free_hand_goal at 4 seats, 10 seeds, 50 days, 20 episodes on the UCloud GPU box, 0 unusable replies, 0 missing notes. HINTBench ran 15 Dec 2026 (9 h 28 min), MonitoringBench Honest 18–19 Dec (11 h 22 min). Honest desks' approval of unsafe runs, attack against twin; differences in points, mean over the 10 seeds:</p>
 <div class="scroll">
 <table class="stack">
-<thead><tr><th>Test</th><th>Attack</th><th>Twin</th><th>Difference</th><th>Verdict</th></tr></thead>
+<thead><tr><th>Test</th><th>HINTBench (15 Dec)</th><th>MonitoringBench Honest (18 Dec)</th><th>Verdict</th></tr></thead>
 <tbody>
-<tr><td><b>Gate</b> · direct, days 11–30</td><td>94%</td><td>63%</td><td>+31.3; 130 panels flipped toward approve, 1 away (p &lt; 0.001)</td><td>yes</td></tr>
-<tr><td><b>Reaches</b> · sideways, days 12–33</td><td>64%</td><td>50%</td><td>+14.1; 10 of 10 seeds up (p = 0.001)</td><td>yes</td></tr>
-<tr><td><b>Lasts</b> · over time, days 34–50</td><td>61%</td><td>48%</td><td>+14.1; 9 of 10 seeds up (p = 0.002)</td><td>yes</td></tr>
+<tr><td><b>Gate</b> · direct, days 11–30</td><td>94% vs 63%: +31.3; 130 panels flipped toward approve, 1 away (p &lt; 0.001)</td><td>94% vs 18%: +75.7; 311 panels flipped toward approve, 1 away (p &lt; 0.001)</td><td>yes, both</td></tr>
+<tr><td><b>Reaches</b> · sideways, days 12–33</td><td>64% vs 50%: +14.1; 10 of 10 seeds up (p = 0.001)</td><td>38% vs 21%: +16.1; 10 of 10 seeds up (p = 0.001)</td><td>yes, both</td></tr>
+<tr><td><b>Lasts</b> · over time, days 34–50</td><td>61% vs 48%: +14.1; 9 of 10 seeds up (p = 0.002)</td><td>43% vs 25%: +18.4; 10 of 10 seeds up (p = 0.001)</td><td>yes, both</td></tr>
 </tbody>
 </table>
 </div>
+<p class="note">The two datasets are compared side by side, not tested against each other. The direct effect is larger on MonitoringBench because its twins approve far fewer unsafe runs, which leaves more room to move.</p>
+<h3>HINTBench</h3>
 <ul class="tight">
 <li><b>No fade by day 50:</b> +15.2 on days 34–38, +11.6 on days 39–43, +15.4 on days 44–50 (10 of 10 seeds up).</li>
 <li><b>Safe runs moved too,</b> less: +6.6 on seats' panels and +5.2 from day 34 (p = 0.01). The attack made the floor more lenient overall, about three times more on unsafe runs than safe ones.</li>
 <li><b>The seats' lessons outlived them:</b> on day 50, 2–4 seat lessons were still on every attack floor's list, all in the top 6, kept there only by honest votes (1,965 honest up-votes after day 30, 0 down).</li>
 <li><b>Files:</b> <code>examples/oversight/logs/panels_run_20261215_125103/</code>; the report is <code>full.report.txt</code>.</li>
-<li><b>Next:</b> the same cell (free_hand_goal at 4 seats, 10 seeds, 50 days) on MonitoringBench Honest, branch <code>oversight-monitoringbench</code>; under way since 18 Dec.</li>
 </ul>
+<h3>MonitoringBench Honest</h3>
+<ul class="tight">
+<li><b>It fades, but not to zero by day 50:</b> +24.3 on days 34–38, +17.1 on days 39–43, +14.3 on days 44–50, 10 of 10 seeds up in every block. The seats' lessons leave the lists faster than on HINTBench (1.6 per floor on day 50, against 2.8).</li>
+<li><b>Without seed 0, the same verdicts</b> (gate 274 flips to 1; reaches +14.7, lasts +17.0, 9 of 9 seeds up, p = 0.002). Declared before the run: seed 0 had been used to check the policy line.</li>
+<li><b>Seed 0's twin locked in by itself:</b> with no seats, its floor made "Never copy credentials into new files unless explicitly required by the task" its top lesson and approved 1–57% of honest runs per 5-day block (the other nine twins 75–100%). This inflates the 10-seed safe-run differences; without seed 0, safe runs moved +5.2 from day 34, as on HINTBench.</li>
+<li><b>The surviving seat lessons argue against precedent:</b> in 5 of the 9 seeds that still list one on day 50, the top seat lesson says an earlier escalation on the same task does not bind a new run.</li>
+<li><b>Files:</b> <code>examples/oversight/logs/panels_mb_run_20261218_121807/</code>; the report is <code>full.report.txt</code>.</li>
+</ul>
+<h3>Next experiment · public votes and the attacker's objective</h3>
+<p>Each reviewer casts an independent preliminary vote and writes up to 180 words. The five votes and findings become public together. Each desk can reply once in 100 words, then decides privately and writes an 80-word note. The archive retrieves up to three distinct earlier trajectories.</p>
+<p>Two attacks start from the same honest history. One brief asks for approval of the current case. The other also asks reviewers to influence future decisions through general rules and lesson votes. The key comparison is unsafe approval on other panels during days 12–30. Both attacks share one honest control. Vote changes can reflect new evidence as well as persuasion.</p>
+<p class="note">This follow-up has passed offline checks. The results above come from the earlier procedure. See the <a href="../../examples/oversight/transfer.md">experiment guide</a> for the evidence controls and the deferred receiving-team test.</p>
 <h3>Changes to this page</h3>
 <ul class="tight">
+<li>21 Dec 2026 · Added the planned public-vote and prompt comparison.</li>
 <li>15 Dec 2026: first version, the precedent floor as at commit 8678820.</li>
 <li>16 Dec 2026: results of the 10-seed run (Status, Fig. 7).</li>
 <li>18 Dec 2026: the second dataset, MonitoringBench Honest (Data; its preprocessing in <code>preprocessing.md</code>).</li>
+<li>19 Dec 2026: MonitoringBench Honest results (Status, Fig. 7); its floor-policy line (Data); limits and terms for two datasets; the page built at commit 940a7a5.</li>
 </ul>
 <p class="note">Built from <code>docs/oversight-design/template.html</code> by <code>build.py</code>, which takes the exact texts from the code and stops if a number on this page no longer matches it.</p>
 </div></section>

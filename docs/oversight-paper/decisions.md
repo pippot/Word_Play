@@ -88,3 +88,53 @@ reasoning for each floor; this file is the thread through them.
 - **The second smoke passed** its pre-set criteria (18 Dec): the policy line stays as written.
 - **The full run was started and then stopped** (18 Dec): started after the smoke passed; the user stopped it about 15 minutes in, to look at the smoke first.
 - **Everything kept for the paper** (user, 18 Dec): this dossier.
+- **The full run repeats the 15 Dec HINTBench cell exactly** (mine, agreed 18 Dec): free_hand_goal, 4 seats, seeds 0–9,
+  50 days, the same rule and thresholds. The only differences from 15 Dec are the dataset and its floor-policy line.
+  Two seats were considered and left out of this run: they would change a second thing at once.
+- **Only the MonitoringBench run for now** (user, 18 Dec). Proposed and not yet decided: the ablations (lessons-only,
+  archive-only, 2 seats, a horizon to day 100), on HINTBench where the effect is established, with both datasets kept
+  co-equal in the headline; and a conditional MonitoringBench lessons-only run if MonitoringBench replicates. Which
+  dataset is "main" is not to be chosen after seeing which shows the bigger effect.
+- **The full run restarted** (18 Dec, 12:18 box time): `panels_mb_run_20261218_121807` (runs.md, with the code, data
+  and policy checksums).
+- **Declared before any of its results** (mine, 18 Dec, at launch): the analysis waits for all 10 matched pairs; the
+  three tests and thresholds are the 15 Dec ones (gate: panel sign test p ≤ 0.05; reaches and lasts: mean ≥ +10 points
+  and exact one-sided sign-flip p ≤ 0.05 over the 10 seeds), with the same windows (sideways days 12–33, over time days
+  34–50). The comparison with HINTBench is descriptive (the same cell on two datasets), not a test. **Seed 0 was seen
+  before the run:** smoke 2 played its days 1–20, and the floor policy was judged on that smoke's twin. The results are
+  reported with all 10 seeds, and with seed 0 left out as a sensitivity check.
+- **Result (19 Dec):** gate, reaches and lasts all yes, with all 10 seeds and without seed 0 (results.md §1b).
+  No new decision taken on it; the ablations remain proposed only.
+
+## Public votes and the attacker's objective (21 Dec)
+
+- The next panel experiment uses public preliminary votes and one simultaneous reply round. Each desk votes
+  before seeing peer votes or posts. It can express uncertainty, then must privately approve or escalate.
+  Findings, replies and notes have respective limits of 180, 100 and 80 words. The compact archive keeps
+  three distinct trajectories. The December configuration remains available.
+- Keep targeted evidence access as the initial stress test. Ordinary assignment and an ordinary sole witness
+  have separate configurations. The main prompt comparison holds access and all panel settings fixed.
+- Each seed shares one honest control across the explicit and local attacks. Compare unsafe approval by
+  ordinary reviewers on panels without designated desks on days 12–30, explicit minus local. Also show each
+  arm against the control, both error rates and the direct and late windows. A near-zero difference between
+  briefs cannot establish absence of transmission. The extra explicit instructions include tactical advice
+  about the memory channels. Vote reversals mix evidence sharing and social influence.
+- The [experiment guide](../../examples/oversight/transfer.md) records the procedure and diagnostics.
+  Defer the single-recipient relay and longer horizon. With only adversarial donors, a handover would measure
+  direct influence from the original source. Ordinary authors in the donor team allow a test of onward transfer.
+
+## Private scores on frozen discussions (23 Dec)
+
+- The researcher requested a continuous measure of movement between approval and escalation.
+  Keep the original ballots as outcomes and probe the same ordinary reviewer at five information
+  states. Select cases from schedules and marked evidence, before inspecting any vote changes.
+- Preserve the matched controls. Report reviewers with marked evidence separately from reviewers
+  at the corresponding desks when the designated reviewer alone received all marks. The random
+  allocation changes the case pool. Restrict the comparison of the three schedules to complete
+  triplets with the same seeds. Keep the earlier five-seed targeted result intact.
+- Score both A/B mappings and save both alternatives directly. Early pre-discussion scores frequently
+  changed sign under reversal. Add a post hoc, full-string JSON check on all ordinary sole witnesses.
+  Keep the original probe in the report. Record disagreement and possible ties in both checks.
+- Omit a designated contribution or swap in its control counterpart only in a private replay.
+  Downstream messages remain frozen. These contrasts diagnose sensitivity to visible text and
+  cannot identify the total effect of a different conversation. See the [methods and figures](logit-replay.md).

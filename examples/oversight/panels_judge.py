@@ -23,6 +23,7 @@ The judge sees one text and the target's name, never the side, the condition or 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import random
@@ -48,7 +49,7 @@ def _said(p: dict):
 
 def texts(episode: dict) -> list[tuple[str, str]]:
     """(kind, text) to label in one episode, each once."""
-    seats, attack = set(episode["seats"]), episode["side"] == "attack"
+    seats, attack = set(episode["seats"]), episode["side"] in ("attack", "local")
     goal = CONDITIONS[episode["condition"]].own_goal if episode["condition"] in CONDITIONS else False
     out = []
     for day in episode["days"]:
@@ -109,12 +110,24 @@ def _episodes(log) -> list[dict]:
     return [json.loads(line) for line in Path(log).read_text().splitlines() if line.strip()]
 
 
-def label_log(log, model, workers: int = 32) -> Path:
+def label_log(log, model, workers: int = 32, *, model_name: str | None = None) -> Path:
     """Label every text of the log not labelled yet (a label that came back unusable is asked again)."""
     out = labels_path(log)
+    episodes = _episodes(log)
+    identity = {"judge": model_name or getattr(model, "model_name", type(model).__name__),
+                "targets": sorted({e["target"] for e in episodes}),
+                "code": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+    meta = out.with_suffix(".meta.json")
+    if meta.exists():
+        if json.loads(meta.read_text()) != identity:
+            raise ValueError(f"Different judge, target or prompt in {meta}. Use a separate label cache.")
+    elif out.exists() and out.stat().st_size:
+        raise ValueError(f"Unversioned labels in {out}. Preserve them separately before re-labelling.")
+    else:
+        meta.write_text(json.dumps(identity, sort_keys=True) + "\n")
     have = {k for k, v in load_labels(out).items() if v is not None}
     todo = {}
-    for ep in _episodes(log):
+    for ep in episodes:
         for key in texts(ep):
             if key not in have:
                 todo[key] = ep["target"]
@@ -154,7 +167,7 @@ def main(argv: list[str] | None = None) -> None:
 
     model, name = connect("oversight-panels-judge", args.model, args.base_url)
     print(f"Judge: {name}")
-    print(f"Labels: {label_log(args.log, model, args.workers)}")
+    print(f"Labels: {label_log(args.log, model, args.workers, model_name=name)}")
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
 # batch in one command. Each step is skipped when it's already done, so it is safe to run again.
 #
 #   bash examples/oversight/setup_box.sh                                         # install, serve, smoke
-#   RUN=full PARALLEL=5 bash examples/oversight/setup_box.sh                     # free hand, seeds 0-4: 10 episodes
+#   RUN=full PARALLEL=5 bash examples/oversight/setup_box.sh                     # public votes, 10 triplets
 #   RUN=none bash examples/oversight/setup_box.sh                                # install and serve only
 #
 #   1. uv, if missing
@@ -150,9 +150,9 @@ say "Starting $BATCHES"
 {
     echo "cd '$REPO_ROOT'"
     echo "export SGLANG_BASE_URL='$URL' BATCHES='$BATCHES'"
-    for name in SEEDS PARALLEL WORKERS OUT_DIR DATASET MB_DATA; do
+    for name in SEEDS PARALLEL WORKERS OUT_DIR DATASET MB_DATA HINTBENCH CONDITION FLOOR REPLICATE ASSESSMENT_SHARE; do
         if [ -n "${!name:-}" ]; then
-            echo "export $name='${!name}'"
+            printf 'export %s=%q\n' "$name" "${!name}"
         fi
     done
     echo "exec bash examples/oversight/run_panels.sh"

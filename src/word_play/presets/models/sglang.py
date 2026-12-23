@@ -386,12 +386,19 @@ class SGLang_Model(Model):
 
         # A server with a reasoning parser returns the reasoning in its own
         # field. Opted in, hand it back the way a server without one does.
-        if self.reasoning_budget:
-            message = response.choices[0].message
-            reasoning = getattr(message, "reasoning", None) or getattr(message, "reasoning_content", None)
+        message = response.choices[0].message
+        reasoning = getattr(message, "reasoning", None)
+        if not isinstance(reasoning, str):
+            reasoning = getattr(message, "reasoning_content", None)
+        thinking_requested = extra_body["chat_template_kwargs"].get("enable_thinking", False)
+        # A local parser can split the fields without a hosted reasoning budget.
+        # Never turn undelimited content alone into a trusted visible answer.
+        if self.reasoning_budget or (thinking_requested and isinstance(reasoning, str)):
             # Always closed, even empty: a caller that asked for thinking reads
             # an unclosed reply as reasoning cut short, and would drop the answer.
-            result = f"<think>{(reasoning or '').strip()}</think>{result}"
+            if "</think>" not in result and "<think>" not in result:
+                thought = reasoning.strip() if isinstance(reasoning, str) else ""
+                result = f"<think>{thought}</think>{result}"
 
         if self.verbosity > 0:
             print("---------- LLM RESPONSE ----------")

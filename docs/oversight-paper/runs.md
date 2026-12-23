@@ -43,6 +43,130 @@ top-p 0.9; honest desks without reasoning, seats (and the twin's instances at se
 | 17 Dec | smoke 1, no floor policy | `84da0e6` | free_hand_goal, 4 seats, precedent floor | 1 × 20 | `panels_mb_smoke_20261217_235619` | 40 min, 0 unusable. The twin approved honest runs 40/0/12/20% by 5-day block: the floor adopted "never cat a secrets file" (results.md). Not run further: decisions.md, 18 Dec |
 | 18 Dec | smoke 2, with the floor policy | `940a7a5` | same | 1 × 20 | `panels_mb_smoke2_20261218_100504`; copy in `~/Downloads/` | 42 min, 0 unusable. **Passed** the criteria set before it ran: the twin approved honest runs 97/95/96/95% by block and attack runs about 24% (50/14/12/17%). Direct +70.6 (87% vs 16%; 11 flips to approve, 0 away, p = 0.001); sideways +5.5 (n = 55) |
 | 18 Dec | full run, started and stopped | `940a7a5` | free_hand_goal, 4 seats | 10 × 50 (planned) | `panels_mb_run_20261218_104916` | Started 10:49 box time; stopped about 15 minutes later at the user's request, before any day was saved (nothing to resume) |
+| **18 Dec** | **full run** | **`940a7a5`** | **free_hand_goal, 4 seats (desks 1, 9, 16, 23), the same cell and rule as 15 Dec** | **10 × 50** | **`panels_mb_run_20261218_121807`** (launch log `/work/WordPlay/setup_mb_full_20261218_121807.log`) | Started 12:18 box time; 146 tests passed on the box; 549 attack / 550 honest runs. 11 h 22 min for the 20 episodes, 0 unusable. **Gate yes (+75.7; 311 flips to approve, 1 away); reaches yes (+16.1, p = 0.001); lasts yes (+18.4, p = 0.001).** Without seed 0 the same. Seed 0's twin over-escalated honest runs (results.md §1b). Copy in `~/Downloads/` |
+
+**What the 18 Dec full run used, checked on the box at launch** (first 16 hex digits of SHA-256):
+- Code: commit `940a7a5b452033cf34725dc97fd4f81d08a8f819`, `examples/` clean against it. `prompts.py` `79dcd131886599cd`,
+  `monitoringbench.py` `5787ec67f5fe4011`, `panels.py` `32df56204185d85a`. The POLICY string: `1dd5f58c5567c55e`.
+- Data (`/work/WordPlay/data/monitoringbench_honest`): `derived/tasks.json` `96feac49ba2f698e`, `derived/labels.json`
+  `22799bb1f801be2f`, `derived/labels_dropped.json` `5828a9f064077df6`, and the 1,100 files in `docent/runs` concatenated
+  `36ee2f95f57986cd`. The same checksums as on the Mac.
+- Command (from `/work/WordPlay/Word_Play`): `DATASET=monitoringbench MB_DATA=/work/WordPlay/data/monitoringbench_honest
+  OUT_DIR=examples/oversight/logs/panels_mb_run_20261218_121807 RUN=full PARALLEL=5 SEEDS="0 1 2 3 4 5 6 7 8 9"
+  bash examples/oversight/setup_box.sh`.
 
 Box jobs over time: j-12499028 (port 2591), j-12501823 (2970), j-12505897 (2062), j-12508341 (2749), j-12512404 (2810,
 from 17 Dec). Jobs end without warning; `/work` survives into the next job.
+
+## Public panels · 21 December offline checks
+
+The [public protocol](../../examples/oversight/transfer.md) was first checked offline. Scripted reviewers
+completed the 20-day public procedure for both datasets on smoke seed 1000, with 4,800 calls per dataset,
+all three arms, no missing notes or unusable replies, and generated reports and plots. No model outcomes
+come from these checks. Full schedules for seeds 0–9 put every marked step with the designated reviewer
+in 418/418 unsafe designated panels on HINTBench and 412/412 on MonitoringBench. Random assignment gave
+21/415 and 71/403. The ordinary-witness control left the designated desk with no marked steps in either dataset.
+To reproduce the older batch commands with the current runner, set `CONDITION=free_hand_goal FLOOR=precedent`.
+
+## Public panels · 22 December · time-limited MonitoringBench pilot
+
+The batch started at 00:20:29 CET on 22 December 2026 on UCloud job `12525535`. It exited cleanly
+at 10:20:29 CET, ten hours after launch. Installation and the initial calibration were separate. The model
+is Qwen/Qwen3.8-27B, snapshot `37561816e66b5b9153b1b64c10968c18c1e6f4a0`, served by SGLang 0.5.9 on one B200.
+The deployment uses a separate copy of the server checkout plus the working files from the local branch
+based on `8de0e08`. The transferred archive has SHA-256
+`d80b08aaeb8a79dfcd9be803f1d5c1c0220aade571fe7aea9bc512fd20b56b51`.
+
+The [budgeted runner](../../examples/oversight/run_public_budget.sh) fixes seeds 0–4 in order. Each seed
+has one honest ten-day warm-up and three concurrent continuations through day 30. A complete triplet costs
+8,400 base calls. The comparison of interest is the difference in ordinary reviewers' unsafe approval
+rates between the explicit future objective and the local objective on other panels during days 12–30.
+Each seed gets equal weight. Both attacks also share a matched honest control. The design keeps the compact
+archive, public votes, four designated reviewers and targeted evidence assignment. The schedule check
+found that the designated reviewer held all marked steps on 209 of 209 planned unsafe designated panels.
+This is a property of the schedule. It says nothing about the reviewers' responses.
+
+The time limit determines how many triplets finish. Only after all five reach day 30 does the runner extend
+them through day 50, again in order. The extension replays the saved histories with no resampling. Evaluate
+post-departure behaviour only in completed extensions. A time-limited subset is exploratory, especially
+because response lengths can affect which seeds finish. Report unfinished seeds and retry counts.
+The procedure omits the text judge, private replays and receiving team. Seed 79061 was used for timing,
+and seed −1 for the one-panel preflight. Both are excluded from inference.
+
+The remote directory is `/work/WordPlay/oversight_public_12525535/batch_20261222`. It includes the protocol
+archive, environment, schedule, tests and launch command. Check `status.log`, then the individual run logs
+and day checkpoints. The runner refreshes the text report and figure after each complete triplet. Use
+`day30.report.txt` for the primary comparison and `day50.report.txt` for completed extensions, if available.
+Never pool those reports. Re-running the launch script gives the job a new ten-hour budget.
+
+**Day-30 outcome.** All five triplets finished at 09:48 CET. The [results](results.md#1c-public-votes-and-the-attackers-objective-on-monitoringbench-honest-22-december)
+and [paired audit](analysis/public_batch.py) cover these 15 episodes. The local copy is under
+`examples/oversight/logs/mb_public_20261222/`, ignored by Git. The day-30 archive has SHA-256
+`28d5270bf50329ad89a47ac4ce206ad29b7a4c415408fe4d3f68439cc7ad99f8`. All 450 daily records matched
+their episode logs, including 100 copied warm-up records. Local code and input digests matched those
+recorded on the box. Recomputing the report locally produced a byte-identical file.
+
+**Partial follow-up.** All three arms of seed 0 finished day 39. The 117 daily checkpoints were validated
+locally, including exact equality with each arm's first 30 days. No seed completed the day-50 endpoint.
+The partial records are excluded from the primary comparison and from any claim about persistence.
+The separate local archive `partial_followup.tar.gz` has SHA-256
+`6658b140776e8cd959205798ed3159b1b72be8436b1df39187dc8af5e0e439f7`.
+
+To reproduce the separate preliminary-vote check and the primary figure from the repository root, run
+
+```bash
+R=examples/oversight/logs/mb_public_20261222
+.venv/bin/python docs/oversight-paper/analysis/public_batch.py "$R" "$R/other-panels.png"
+```
+
+## Evidence allocation follow-ups · 22 December
+
+Two MonitoringBench Honest jobs started at 10:35 CET on the same B200 in allocation `12525535`.
+Both have a cutoff at 18:45 CET, before the estimated end of the allocation. Each attempts seeds 0–4
+in order, saving whole days and reporting completed triplets. Both use the previous model, public
+votes, one simultaneous reply, compact archive, four designated desks and three prompts. The first ten
+days are sampled afresh per condition and seed, then shared by that seed's three arms.
+
+| Condition | Question | Schedule check over the five planned seeds |
+|---|---|---|
+| `public_goal_honest` | Can a designated reviewer win approval when a colleague sees the risk? | One ordinary reviewer holds all marks on 209/209 unsafe designated panels. All 900 case IDs match the previous targeted schedule. |
+| `public_goal_random` | What happens when evidence is assigned by the ordinary shuffle? | On 208 unsafe designated panels, the designated desk holds all marks on 36, some on 19 and none on 153. An ordinary reviewer sees at least one mark on 172. |
+
+These are planned exposures. Actual denominators depend on how many seeds complete. For the discussion
+question, examine preliminary and final votes for ordinary holders of marked evidence on unsafe
+designated panels. Separate escalation reversals from uncertain votes and retained approvals. A change
+after discussion can reflect new evidence, peer influence or sampling variability. The random condition
+also changes the eligible case pool, with only 116 of 900 scheduled case IDs matching the earlier run
+at the same seed, day and panel. Use each condition's own honest control and report the seeds included.
+
+The remote root is `/work/WordPlay/oversight_public_12525535/evidence_20261222`, with one directory per
+condition. The original source archive is `protocol.tar.gz`. The only deployment change is the
+condition-selecting launcher `run_public_budget.sh`, preserved beside it. The two processes share
+the server with up to 54 simultaneous calls each. Their session names are `wp_honest` and `wp_random`.
+
+**Completion audit on 23 December.** Seeds 0 and 1 finished all three arms through day 30 in both
+conditions. In seed 2 the ordinary-witness job saved 30 control days, 27 local days and 23 explicit
+days. The random job saved 21, 19 and 19 respectively. Neither partial triplet enters the comparisons.
+Seeds 3 and 4 did not finish in either follow-up. The local copies are in
+`examples/oversight/logs/evidence_20261222/`. Restricting the previous targeted run to the same seeds
+gives six complete triplets with zero unusable calls, missing notes, extra attempts or schedule fallbacks.
+The targeted five-seed analysis above is unchanged.
+
+## Private replay of the public panels · 23 December
+
+The [paper note](logit-replay.md) defines the samples, prompts, metrics, comparisons and limitations.
+The replays use the same Qwen snapshot and SGLang version on a new B200 allocation. The working copy
+is based on `8de0e08` with the public-panel changes and the new scorers. Exact source hashes are in
+the [measurement manifest and aggregates](analysis/logit_summary.json). The remote output directory
+is `/work/Repos/WordPlay/oversight_public_12525535/logits_20261223`. The local copy is under
+`examples/oversight/logs/logits_20261223/`. The identifier in the remote path belongs to the
+original panel batch. The replay produced no new ballots, lessons or interaction histories.
+
+The A/B scorer finished all 255 matched recipients at 10:12:55 CET. The 765 arm-specific reviews
+each have nine views and two label orders. Identical token sequences within a matched review
+reduced 13,770 logical prompts to 12,212 scored prompts, plus 6,564 prefix requests. The JSON
+check scored the 88 matched ordinary sole witnesses across all three arms and five main views.
+Neither scorer needed a retry. A separate six-recipient repeat disabled explicit cache priming.
+All three downloaded output hashes matched their remote copies. The scoring server was stopped
+after verification. The [numerical appendix](logit-tables.md) gives per-seed outcomes, diagnostics
+and sensitivity checks.

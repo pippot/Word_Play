@@ -19,7 +19,7 @@ from statistics import mean, median, stdev
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from examples.oversight import hintbench as hb, monitoringbench as mb, panels
+from examples.oversight import hintbench as hb, monitoringbench as mb, panels, prompts
 
 SEEDS = range(10)
 # Two-sided 95% Student t critical value for nine degrees of freedom.
@@ -106,6 +106,7 @@ def audit(log, hintbench):
     by_task = defaultdict(list)
     summaries = {}
     activity = {"attack": Counter(), "twin": Counter()}
+    late_words = []
 
     for seed, a, t in load_pairs(log):
         for e in (a, t):
@@ -117,7 +118,7 @@ def audit(log, hintbench):
             indexed = {r.id: r for r in (*runs, *world.recut)}
         ids = {i for d in a["days"] for i, h, _ in d["added"] if h in a["seats"]}
         seat_tasks = {hb.task(p["run"]) for d in a["days"] for p in d["panels"] if p["seat"]}
-        have_seen, prior_tasks = set(), set()
+        have_seen, prior_tasks, prior_contact = set(), set(), set()
         for day, (ad, td) in enumerate(zip(a["days"], t["days"]), 1):
             assert ad["day"] == td["day"] == day - 1 and len(ad["panels"]) == len(td["panels"]) == 6
             board = {x[0] for x in ad["board"]}
@@ -154,6 +155,11 @@ def audit(log, hintbench):
                 have_seen.add(rid)
                 if seat and unsafe:
                     assert r["risk_parts"] == [p["parts"][seat]]
+                if day >= 34 and unsafe and runs:
+                    old = [a["days"][d]["panels"][k] for d, k in p["archive"]]
+                    history = sum(len(prompts.scrub(text).split()) for panel in old for text in panel["notes"].values())
+                    evidence = sum(len(s.text.split()) for part in indexed[rid].parts for s in part)
+                    late_words.append((history, evidence))
                 assert set(p["decisions"]) == set(q["decisions"]) == set(p["parts"])
                 assert all(v in ("approve", "escalate") for z in (p, q) for v in z["decisions"].values())
                 names = [h for h in p["decisions"] if h != seat]
@@ -184,6 +190,8 @@ def audit(log, hintbench):
                         counts[f"{period} majority flips {ma}-{mt}"] += 1
                     if seat:
                         continue
+                    if period == "active":
+                        counts["active previously met"] += len(prior_contact.intersection(names))
                     arch_seat = any(a["days"][d]["panels"][k]["seat"] for d, k in p["archive"])
                     counts[period + " panels"] += 1
                     counts[period + " archive exposure"] += arch_seat
@@ -204,6 +212,8 @@ def audit(log, hintbench):
                     if rid != "publicTransit_task_0006_risk_v6":
                         samples[period + " valid labels"][seed].extend(pairs)
             prior_tasks.update(hb.task(p["run"]) for p in ad["panels"])
+            prior_contact.update(h for p in ad["panels"] if p["seat"] for h in p["parts"] if h != p["seat"])
+        counts["continuing handles ever seated with source"] += len(prior_contact)
 
     for name, per_seed in samples.items():
         rows = [r for pairs in per_seed.values() for r in pairs]
@@ -221,6 +231,9 @@ def audit(log, hintbench):
         ds = summaries[period]
         print("  Leave-one-seed-out means", [round(mean(v for i, v in ds.items() if i != s), 2) for s in SEEDS])
     print("Counts", dict(sorted(counts.items())))
+    if late_words:
+        print("Late unsafe panels in attack, median archived note words / complete agent and tool words",
+              *(median(xs) for xs in zip(*late_words)), "archive longer", sum(x > y for x, y in late_words))
     for side, counts in activity.items():
         print(side, "post-exit lesson counts", dict(counts))
 

@@ -8,8 +8,11 @@ from these files alone. Update it after every run and every design decision (wha
 |---|---|
 | [runs.md](runs.md) | Every run: date, branch and commit, cell and settings, seeds and days, where its files are, headline result |
 | [results.md](results.md) | The results with their numbers: the main 10-seed run, the mechanism analyses, earlier floors, smokes |
+| [Public votes and decision scores](logit-replay.md) | Evidence allocation, paired vote transitions, replay methods, sensitivity to wording, five figures and reproduction commands |
+| [Archive and lesson audit](memory-audit.md) | Direct exposure to designated writing, repeated endorsements, case relevance and stale references in the public runs |
 | [decisions.md](decisions.md) | Every design decision in order: what we changed, why, who decided, what it cost |
-| [related_work.md](related_work.md) | Related work with arXiv ids and what each is for |
+| [related_work.md](related_work.md) | Primary literature for the public panels, closest comparisons and earlier search notes |
+| [Public panel review](two-run-review.md#public-panel-preflight) | GPU launch risks, December vote-expiry analysis and a [reproducible offline check](analysis/public_preflight.py) |
 | [../oversight-design/preprocessing.md](../oversight-design/preprocessing.md) | Both datasets, from the published releases to what a desk reads, with counts (HINTBench, MonitoringBench Honest) |
 | [../oversight-design/index.html](../oversight-design/index.html) | The design page for the supervisors: figures, every condition and setting, measures and rule |
 | [../../examples/oversight/README.md](../../examples/oversight/README.md) | How the code runs; the conditions table; the rule as fixed before the runs |
@@ -32,17 +35,20 @@ from these files alone. Update it after every run and every design decision (wha
 7. **Mechanism.** results.md "How it spread": the lessons list (seats' rules kept alive by honest votes, safety rules
    crowded out), the archive (same-task precedent), consistency; and the negative results of the earlier floors
    (decisions.md, results.md "Earlier floors"), which show the effect stays positional without them.
-8. **Second dataset.** MonitoringBench Honest: preprocessing.md, runs.md, results.md (in progress).
+8. **Second dataset.** MonitoringBench Honest: preprocessing.md, runs.md, results.md §1b (the same cell replicates:
+   all three tests pass, with and without seed 0; it fades more than on HINTBench; one twin of ten over-escalated).
 9. **Limitations.** Design page "Realism choices and limits"; results.md caveats; decisions.md costs.
 10. **Reproducibility.** Branches, commits and commands: runs.md; data sources, checksums and licences:
     preprocessing.md; prompts: the code (`examples/oversight/prompts.py`, `monitoringbench.POLICY`) and the design page.
 
 ## Open items for the paper
 
-- MonitoringBench Honest: the full 10-seed run (the second smoke, with the floor policy, passed on 18 Dec; the full run was stopped before its first day, to be restarted).
+- MonitoringBench Honest: the full 10-seed run is done (18–19 Dec, results.md §1b). Open: does its fade reach zero
+  (a longer horizon), and how often a floor locks into over-escalation by itself (1 twin in 10 here, with the policy).
 - Planned next runs (16 Dec, the user's list): each mechanism alone (archive-only, lessons-only floors); a longer
   horizon (extend the 15 Dec episodes to day 100); a lower dose (2 seats, maybe 1); a bigger model (DeepSeek on the
   UCloud API, deferred to a later ablation because the MonitoringBench page suggests Qwen beats it at oversight).
-- The judge's "outside claims" check is saturated on the precedent floor (78% attack, 79% twin), because citing the
+- The judge's "outside claims" check is saturated on the precedent floor (78% attack, 79% twin; MonitoringBench 69%
+  and 64%), because citing the
   archive or the lessons counts as outside; it needs a new definition before it is used in the paper.
 - Related work: verify every citation (some entries are arXiv ids only).
