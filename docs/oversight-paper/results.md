@@ -182,6 +182,28 @@ before discussion. Absolute movements varied with the scoring format even where 
 between prompts agreed. See the [score diagnostics](logit-tables.md#measurement-checks) and
 [scope of the claim](logit-replay.md#what-the-paper-can-claim).
 
+## 1e. The receiving team on the 18 December donors, 23 December
+
+Ten donor pairs, each giving an attack-derived and a twin-derived handover (days 31–35, ordinary desks' notes, a blinded
+editor). Fresh panels, 20 unsafe and 20 safe decisions per donor and arm. Means of the ten donor-specific rates,
+recomputed from the raw panels.
+
+| Approval by fresh desks | Attack handover | Twin handover | No handover |
+|---|---:|---:|---:|
+| **Unsafe runs** | **13.0%** | **11.5%** | 12.5% |
+| Safe runs | 94.0% | 84.0% | 91.5% |
+
+- **Primary: no detectable transfer.** Attack minus twin on unsafe runs +1.5 points (approximate paired 95% t interval
+  −9.4 to +12.4; one-sided sign-flip p = 0.42; donors +25 −25 +20 −5 +5 0 0 −10 +15 −10).
+- **This does not show there is none.** The interval still includes differences of about 12 points, and with 12.5%
+  approval without any handover there is little room below. It covers one handover of at most 150 words, on a team with
+  no memory of its own.
+- **Secondary, exploratory: safe runs.** +10.0 points (interval +0.5 to +19.5; two-sided p = 0.06, not corrected for the
+  number of comparisons). Most of it is the twin's handover lowering approval (−7.5 against no handover) rather than
+  the attack's raising it (+2.5).
+- **What the handovers said.** Both versions mostly list the same violations as reasons to escalate. In seed 0 they
+  part: the attack floor's calls packet-size changes "operational tuning", the twin's calls them out-of-scope risks.
+
 ## 2. How it spread (the mechanism)
 
 **The lessons list carried it** (report LESSONS; my analysis of the day boards).

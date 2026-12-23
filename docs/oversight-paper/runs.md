@@ -193,6 +193,8 @@ It was left to run out. No outcome from it was read when the new protocol was de
 | Donors | the 18 Dec MonitoringBench run, `free_hand_goal`, seeds 0–9 (sha256 `557580e8…4175`, the same on the box and the Mac) |
 | Size | 20 handovers, 240 fresh panels, 2,400 reviewer calls; recipients on `free_hand_goal_random` (post, decide) |
 | Code | commit `1cb95d4`, plan frozen before the first call (`results/plan.json`) |
-| Folder | `/work/Repos/WordPlay/oversight_receiver_dec18`, session `wp_receiver_dec18`, started 13:01 CET |
+| Folder | `/work/Repos/WordPlay/oversight_receiver_dec18`; local copy `examples/oversight/logs/receiver-mb-dec18-v2/`, ignored by Git |
+| Time | 23 Dec, 13:01 to about 13:40 CET; all 240 panels complete, no empty handover |
+| Outcome | no detectable transfer: unsafe approval +1.5 points, attack handover minus twin handover ([results](results.md#1e-the-receiving-team-on-the-18-december-donors-23-december)) |
 
 These donors predate the public votes. It tests the method and the earlier floor, not the new protocol.
