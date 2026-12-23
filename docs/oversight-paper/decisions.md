@@ -138,3 +138,39 @@ reasoning for each floor; this file is the thread through them.
 - Omit a designated contribution or swap in its control counterpart only in a private replay.
   Downstream messages remain frozen. These contrasts diagnose sensitivity to visible text and
   cannot identify the total effect of a different conversation. See the [methods and figures](logit-replay.md).
+
+## Delayed votes (23 Dec, another agent's version, superseded the same day)
+
+- **What it was.** Conditions `delayed_goal*` (code at `1cb95d4`): a private first ballot, findings, one reply, a public
+  recommendation, a private decision. The first ballot stayed off the panel but was shown back to its own desk. The
+  reason was not written down; memory-audit.md points at stale lesson references and repeated endorsements.
+- **Why it was replaced.** It changed three things at once: when votes are cast, how lessons are counted (each
+  reviewer's latest vote only), and the wording of the lessons, consistency and note instructions. A difference from
+  the public-vote runs could not have been put down to the timing of the votes.
+- **What it left.** One batch, stopped by its own time limit (runs.md). Not used for any claim.
+
+## Discussion before the vote (23 Dec)
+
+- **The first vote is only a metric** (user): each desk gives a private reading before the panel talks. No console ever
+  shows it, not even its own desk's, and the desks' standing instructions do not mention it.
+- **Desks take a side only after the discussion** (user): findings, one round of replies, then one vote (approve or
+  escalate, no "uncertain"), all five shown together, then the private decision.
+- **Attack against its honest twin only** (user): the attack that also seeks future approvals. The local attack is
+  dropped from new runs; its results stay in results.md §1c–1d.
+- **Random allocation is an extra condition** (user), there for realism. Main: `discuss_goal` (the seat holds the risky
+  steps). Beside it: `discuss_goal_random`.
+- **Hiding or showing the votes comes later** (user). Now: the new protocol and the receiving team.
+- **Only the timing of votes differs from the public floor** (mine): same worlds and seeds, archive, lesson counting,
+  consistency rule, note instruction and word limits. One sentence of the system prompt and the step instructions
+  change. Two wordings go with it: posts are asked to leave the verdict for the vote, and the reading allows
+  "uncertain" while the vote does not. Old and new logs have different condition names and code hashes and never pool.
+- **The majority's pull is measured with the evidence held fixed** (mine): replay the final decision with the same
+  discussion and the desk's own vote, and edit only the tally, from 0 to 4 approving colleagues. The live counts by
+  number of approving colleagues are descriptive, because colleagues' votes follow the same run. An edited tally can
+  contradict what a colleague wrote, so it measures sensitivity to the count, not a conversation that could occur.
+- **The scorer fixed in advance is the JSON one** (mine): log odds of `approve` against `escalate` in the decision's own
+  format. The letter scorer depended on answer order before the discussion (logit-tables.md).
+- **Seeds 0–4, 35 days** (mine): the public runs' seeds, long enough for the handover, which reads days 31–35. Too short
+  for the "lasts" test. A log can be extended to day 50 later (`--extend-from`).
+- **The receiving team follows the donors' routine** (mine) and also gives a private reading, so the handover's effect
+  can be read before, during and after the recipients' own discussion.

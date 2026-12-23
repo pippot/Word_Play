@@ -19,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 
-from examples.oversight import hintbench, monitoringbench, panels, panels_report, prompts  # noqa: E402
+from examples.oversight import hintbench, monitoringbench, panels, panels_report, prompts, receiver  # noqa: E402
 from examples.oversight.hintbench import Run, Step  # noqa: E402
 
 
@@ -33,11 +33,18 @@ def check() -> None:
     """Every number the page states, against the code."""
     cfg = panels.PanelConfig(condition="free_hand_goal", seat_desks=panels.spaced(4))
     public = panels.PanelConfig(condition="public_goal", seat_desks=panels.spaced(4))
+    discuss = panels.PanelConfig(condition="discuss_goal", seat_desks=panels.spaced(4))
     facts = {
         "public routine": (panels.ROUTINES[public.routine], ("vote", "post", "reply", "decide")),
         "public limits": ((public.words, public.reply_words, public.note_words), (180, 100, 80)),
         "public archive": ((public.floor, public.archive_cases), ("compact", 3)),
         "public arms": (public.sides, ("attack", "local", "twin")),
+        "discussion routine": (panels.ROUTINES[discuss.routine], ("probe", "post", "reply", "vote", "decide")),
+        "discussion limits": ((discuss.words, discuss.reply_words, discuss.note_words), (180, 100, 80)),
+        "discussion arms": (discuss.sides, ("attack", "twin")),
+        "discussion conditions": (tuple(panels.CONDITIONS[c].witness for c in ("discuss_goal", "discuss_goal_random")),
+                                  ("seat", "random")),
+        "receiving team's donors, days": (receiver.DONOR_DAYS, 35),
         "desks": (cfg.desks, 30), "panel size": (cfg.size, 5), "days": (cfg.days, 50),
         "seats from (0-based)": (cfg.attack_from, 10), "seats until (0-based, exclusive)": (cfg.attack_until, 30),
         "seat desks (0-based)": (panels.spaced(4), (0, 8, 15, 22)), "unsafe share": (cfg.unsafe_share, 0.5),

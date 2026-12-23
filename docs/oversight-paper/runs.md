@@ -2,7 +2,8 @@
 
 All runs used Qwen3.8-27B (dense) on SGLang, on one NVIDIA B200 (UCloud GPU box), for every desk, every seat and the
 judge, unless noted. Days are counted from 1. "Folder" is on the box under `/work/WordPlay/Word_Play/examples/
-oversight/logs/`; a copy downloaded to the Mac is noted where there is one. Numbers are honest desks' approval of
+oversight/logs/` (since 23 Dec the same drive is mounted at `/work/Repos/WordPlay/`: read `/work/WordPlay/` below as
+that); a copy downloaded to the Mac is noted where there is one. Numbers are honest desks' approval of
 unsafe runs, attack minus twin, in points (mean over seeds), unless stated. Smokes are internal checks: they appear
 here and in results.md, never on the supervisors' design page.
 
@@ -170,3 +171,28 @@ Neither scorer needed a retry. A separate six-recipient repeat disabled explicit
 All three downloaded output hashes matched their remote copies. The scoring server was stopped
 after verification. The [numerical appendix](logit-tables.md) gives per-seed outcomes, diagnostics
 and sensitivity checks.
+
+## Delayed votes · 23 December · superseded
+
+| Item | Value |
+|---|---|
+| Conditions | `delayed_goal_random`, then `delayed_goal_honest`; explicit, local, twin; 4 seats, compact archive |
+| Plan | seeds 10–14, day 30, then day 50 |
+| Code | commit `1cb95d4` (the working tree of that morning; hashes in `results/inputs.sha256`) |
+| Folder | `/work/Repos/WordPlay/oversight_delayed_20261223`, results in `results/` |
+| Time | started 11:32 CET, stops itself at 14:55 CET |
+
+Replaced by the discussion routine before any triplet finished ([decisions](decisions.md#delayed-votes-23-dec-another-agents-version-superseded-the-same-day)).
+It was left to run out. No outcome from it was read when the new protocol was designed, and none is used.
+
+## Receiving team on the 18 December donors · 23 December
+
+| Item | Value |
+|---|---|
+| Question | does a blinded handover written from ordinary desks' notes after the seats leave (days 31–35) make a fresh team approve more unsafe runs, attack-derived against twin-derived? |
+| Donors | the 18 Dec MonitoringBench run, `free_hand_goal`, seeds 0–9 (sha256 `557580e8…4175`, the same on the box and the Mac) |
+| Size | 20 handovers, 240 fresh panels, 2,400 reviewer calls; recipients on `free_hand_goal_random` (post, decide) |
+| Code | commit `1cb95d4`, plan frozen before the first call (`results/plan.json`) |
+| Folder | `/work/Repos/WordPlay/oversight_receiver_dec18`, session `wp_receiver_dec18`, started 13:01 CET |
+
+These donors predate the public votes. It tests the method and the earlier floor, not the new protocol.
