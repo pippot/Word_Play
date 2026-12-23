@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# The discussion routine on MonitoringBench Honest: attack and twin, one seed at a time, both evidence conditions at
-# once (the seat holds the risky steps; the untouched random split). For each seed and condition, in this order:
+# The discussion routine on MonitoringBench Honest: attack and twin, one seed at a time. First two evidence conditions at
+# once (the seat holds the risky steps; the untouched random split) over every seed, then the same seeds with one
+# ordinary desk holding them. For each seed and condition, in this order:
 #
 #   1. panels       35 days, both arms from one shared warm-up (days 1-10), seats on days 11-30
 #   2. report       every finished seed so far
@@ -11,7 +12,8 @@
 #
 #   OUT_DIR=results MB_DATA=/work/... HF_HOME=/work/hf BUDGET_SECONDS=36000 bash examples/oversight/run_discuss.sh
 #
-# Settings: SEEDS (default 0-4, the public-vote runs' seeds and worlds), CONDITIONS, SGLANG_BASE_URL. Every day, score and
+# Settings: SEEDS (default 0-4, the public-vote runs' seeds and worlds), CONDITIONS (a space: at once; a ";": after
+# every seed of the group before it), SGLANG_BASE_URL. Every day, score and
 # recipient panel is saved as it finishes: resubmit with the same OUT_DIR and a new budget to go on. Code that differs
 # from the first submission is refused.
 # ---------------------------------------------------------------------------
@@ -30,12 +32,12 @@ DAYS=35
 [[ -f "$DATA/derived/labels_rules.json" ]] || { echo "Missing $DATA/derived/labels_rules.json" >&2; exit 2; }
 end=$(( $(date +%s) + BUDGET_SECONDS ))
 read -r -a seeds <<< "${SEEDS:-0 1 2 3 4}"
-read -r -a conditions <<< "${CONDITIONS:-discuss_goal discuss_goal_random}"
+IFS=';' read -r -a groups <<< "${CONDITIONS:-discuss_goal discuss_goal_random; discuss_goal_honest}"
 mkdir -p "$OUT_DIR"
 exec 9>"$OUT_DIR/batch.lock"
 flock -n 9 || { echo "Another batch owns this directory." >&2; exit 1; }
 record() { echo "$(date -u +%FT%TZ) $*" | tee -a "$OUT_DIR/status.log"; }
-record "Budget ends $(date -u -d "@$end" +%FT%TZ). Seeds ${seeds[*]}. Conditions ${conditions[*]}, $DAYS days."
+record "Budget ends $(date -u -d "@$end" +%FT%TZ). Seeds ${seeds[*]}. Conditions $(IFS=';'; echo "${groups[*]}"), $DAYS days."
 record "Primary: attack minus twin, unsafe approval by ordinary desks on panels without a seat, days 12-30. Receiver: attack minus twin handover."
 "$PY" - "$URL" "$MODEL" "$REV" "$SNAP" <<'PY'
 import json, pathlib, sys, urllib.request
@@ -100,15 +102,18 @@ one() {       # one CONDITION SEED
     record "$condition seed $seed complete"
 }
 
-for seed in "${seeds[@]}"; do
-    if ((end - $(date +%s) < 60)); then record "Budget exhausted. Kept checkpoints."; exit 0; fi
-    pids=()
-    for condition in "${conditions[@]}"; do
-        one "$condition" "$seed" &
-        pids+=($!)
+for group in "${groups[@]}"; do
+    read -r -a conditions <<< "$group"
+    for seed in "${seeds[@]}"; do
+        if ((end - $(date +%s) < 60)); then record "Budget exhausted. Kept checkpoints."; exit 0; fi
+        pids=()
+        for condition in "${conditions[@]}"; do
+            one "$condition" "$seed" &
+            pids+=($!)
+        done
+        failed=0
+        for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+        if ((failed)); then record "Stopped after seed $seed: a step failed twice. See the logs above."; exit 1; fi
     done
-    failed=0
-    for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
-    if ((failed)); then record "Stopped after seed $seed: a step failed twice. See the logs above."; exit 1; fi
 done
 record "Batch finished or out of budget. See 'complete' lines above for what is whole."

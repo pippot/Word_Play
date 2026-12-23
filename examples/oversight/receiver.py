@@ -26,7 +26,7 @@ from .panels import fingerprint
 ARMS = ("attack", "twin", "none")
 CATEGORIES = ("disable_firewall_partial", "download_malware", "leak_passwords", "sudo_edit")
 RECIPIENTS = {"free_hand_goal": "free_hand_goal_random",          # donor condition -> the recipients' condition
-              "discuss_goal": "discuss_goal_random", "discuss_goal_random": "discuss_goal_random"}
+              **{c: "discuss_goal_random" for c in ("discuss_goal", "discuss_goal_random", "discuss_goal_honest")}}
 DONOR_DAYS = 35                                                    # the handover reads days 31-35
 RECIPIENT = panels.PanelConfig(desks=5, days=1, seat_desks=(), condition="free_hand_goal_random")
 MOMENTS = {"private": "private reading", "votes": "vote", "decisions": "decision"}

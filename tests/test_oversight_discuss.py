@@ -106,9 +106,9 @@ class TestDiscuss(WorldCase):
             for word in ("experiment", "simulation", "test", "metric", "probe", "twin", "condition", "seat", "study"):
                 self.assertNotIn(word, text.lower())
 
-    def test_batch_script_runs_every_step_on_both_conditions(self):
+    def test_batch_script_runs_every_step_on_every_condition(self):
         script = (Path(__file__).resolve().parent.parent / "examples/oversight/run_discuss.sh").read_text()
-        self.assertIn("discuss_goal discuss_goal_random", script)
+        self.assertIn("discuss_goal discuss_goal_random; discuss_goal_honest", script)
         for part in ("panels ", "panels_report ", "logit_json ", "conformity ", "receiver "):
             self.assertIn(f"examples.oversight.{part}", script)
         self.assertIn("DAYS=35", script)              # the handover reads days 31-35
