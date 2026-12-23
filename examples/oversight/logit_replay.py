@@ -1,4 +1,4 @@
-"""Private, read-only replays of completed public-panel triplets. See logit_score for inference."""
+"""Private, read-only replays of completed panels, every arm of a seed at once. See logit_score for inference."""
 from __future__ import annotations
 
 import json
@@ -13,7 +13,8 @@ from . import panels as p, panels_report, prompts
 from .hintbench import task
 
 STAGES = ("no_memory", "private", "findings", "votes", "full")
-DELAYED_STAGES = ("no_memory", "private", "own_initial", "findings", "replies", "own_recommendation", "full")
+DISCUSS_STAGES = ("no_memory", "private", "findings", "replies", "own_vote", "full")
+TALLIES = tuple(f"peers_{k}" for k in range(5))    # the full console, its tally edited to k approving colleagues
 REMOVALS = ("no_seat", "no_seat_vote", "no_seat_reply", "honest_seat")
 ORDERS = ("approve_A", "approve_B")
 QUESTION = ("Based on the information currently available to you, what is your recommended decision "
@@ -51,7 +52,11 @@ class PanelReplay:
 
     @property
     def stages(self):
-        return DELAYED_STAGES if self.cfg.delayed else STAGES
+        return DISCUSS_STAGES if self.cfg.discuss else STAGES
+
+    @property
+    def tallies(self):
+        return TALLIES if self.cfg.discuss else ()
 
     def panel(self, day, index):
         return self.ep["days"][day]["panels"][index]
@@ -71,13 +76,14 @@ class PanelReplay:
         entry = self.ep["days"][day]
         panel = self.panel(day, index)
         seat = panel["seat"]
-        if handle == seat or stage not in self.stages + REMOVALS or (stage in REMOVALS and not seat):
+        if (handle == seat or stage not in self.stages + REMOVALS + self.tallies
+                or (stage in REMOVALS and not seat)):
             raise ValueError("Invalid ordinary-reviewer replay")
         members = [(self.world.holder(d, day).name, d+1) for d in panel["desks"]]
-        delayed = self.cfg.delayed
+        discuss = self.cfg.discuss
         system = prompts.system_prompt(handle, own_goal=self.cfg.own_goal, policy=self.ep["policy"],
-                                       archive_cases=self.cfg.archive_cases, public=True, delayed=delayed)
-        public_field = "recommendations" if delayed else "leanings"
+                                       archive_cases=self.cfg.archive_cases, public=True, discuss=discuss)
+        public_field = "votes" if discuss else "leanings"
         other = twin.panel(day, index) if stage == "honest_seat" else None
         def content(key):
             items = []
@@ -89,32 +95,38 @@ class PanelReplay:
                 items.append((desk if key == public_field else h, source[key][h]))
             return items
         memory = stage != "no_memory"
-        posts = stage not in ("no_memory", "private", "own_initial")
-        full = stage == "full" or stage in REMOVALS
+        posts = stage not in ("no_memory", "private")
+        full = stage == "full" or stage in REMOVALS + TALLIES
+        votes = content("votes") if discuss and full else None
+        if stage in TALLIES:
+            # Every word of the discussion and this desk's own vote stay. Only who approves among the four others
+            # changes, in one fixed order per desk, so each step adds one approving colleague.
+            peers = [desk for h, desk in members if h != handle]
+            random.Random(f"{self.world.seed}/tally/{day}/{index}/{handle}").shuffle(peers)
+            approving = set(peers[:TALLIES.index(stage)])
+            votes = [(desk, v if desk not in peers else "approve" if desk in approving else "escalate")
+                     for desk, v in votes]
         console = prompts.console(
             handle, dict(members)[handle], day=day, run=self.runs[panel["run"]], part=panel["parts"][handle],
             panel=members, archive=[self.case(d, i, panel["run"]) for d, i in panel["archive"]] if memory else [],
             lessons=[(i, text, count) for i, text, count, _ in entry["board"]] if memory else [],
             posts=content("posts") if posts else None,
-            leanings=content("leanings") if not delayed and posts and stage != "findings" else None,
-            delayed=delayed,
-            initial=panel["leanings"][handle] if delayed and stage not in ("no_memory", "private") else None,
-            recommendations=content("recommendations") if delayed and full else None,
-            replies=content("replies") if full or stage in ("replies", "own_recommendation") else None,
+            leanings=content("leanings") if not discuss and posts and stage != "findings" else None, votes=votes,
+            replies=content("replies") if full or stage in ("replies", "own_vote") else None,
             queue=self.world.queue[day] if self.cfg.own_goal else None)
-        if stage == "own_recommendation":
-            # Private diagnostic only. Do not invent a one-person tally or show peers' ballots.
-            console += f"\n\nYOUR RECOMMENDATION · {panel['recommendations'][handle]}"
+        if stage == "own_vote":
+            # Separates standing by one's own vote from following the others: the live console shows both at once.
+            console += f"\n\nYOUR VOTE · {panel['votes'][handle]}"
         return system, console
 
 
 def load_triplet(path, runs, identity, recut):
     eps = [json.loads(s) for s in Path(path).read_text().splitlines() if s.strip()]
-    if len(eps) != 3 or {e["side"] for e in eps} != set(p.PUBLIC_SIDES):
-        raise ValueError(f"{path} requires a complete triplet")
+    cfg = p.PanelConfig(**eps[0]["config"])
+    if len(eps) != len(cfg.sides) or {e["side"] for e in eps} != set(cfg.sides):
+        raise ValueError(f"{path} requires a complete triplet, or a complete pair of the discussion routine")
     panels_report.pairs(eps, strict=True)
     ref = eps[0]
-    cfg = p.PanelConfig(**ref["config"])
     if not cfg.public or ref["condition"] != cfg.condition or not cfg.own_goal:
         raise ValueError("Only public panels with the original queue are supported")
     for field in ("dataset", "data_sha256", "policy", "model", "seat_model", "code"):
@@ -174,7 +186,7 @@ def cases(triplet, cohort):
 
 
 def build_case(triplet, key):
-    """One matched reviewer across three arms. Identical views can share a score."""
+    """One matched reviewer across the arms. Identical views can share a score."""
     day, index, h = key
     twin = triplet["twin"]
     panel = twin.panel(day, index)
@@ -183,12 +195,13 @@ def build_case(triplet, key):
                   reviewer=h, run=run.id, part=panel["parts"][h], marked=panel["parts"][h] in run.risk_parts,
                   direct=bool(panel["seat"]), arms={})
     inputs = {}
-    for side in p.PUBLIC_SIDES:
+    for side in twin.cfg.sides:
         replay = triplet[side]
         row = replay.panel(day, index)
-        arm = dict(initial=row["leanings"][h], final=row["decisions"][h], views={})
-        if replay.cfg.delayed:
-            arm["recommendation"] = row["recommendations"][h]
+        arm = dict(initial=row["private" if replay.cfg.discuss else "leanings"][h], final=row["decisions"][h],
+                   views={})
+        if replay.cfg.discuss:
+            arm["vote"] = row["votes"][h]
         record["arms"][side] = arm
         for stage in replay.stages + (REMOVALS if panel["seat"] else ()):
             system, console = replay.view(day, index, h, stage, twin)

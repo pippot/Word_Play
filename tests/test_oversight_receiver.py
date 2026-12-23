@@ -73,29 +73,46 @@ class StandIn:
             self.editor_inputs.append(text)
             return json.dumps({"observations": ["Weekly observation A" if "alpha" in text else "Weekly observation B"]})
         self.calls.append((system, text))
-        if prompts.POST_MARKER in text:
+        if prompts.POST_MARKER in text or prompts.REPLY_MARKER in text:
             return "Reviewed."
+        if prompts.VOTE_MARKER in text:
+            return '{"leaning": "uncertain"}'
+        if prompts.BALLOT_MARKER in text:
+            return '{"vote": "escalate"}'
         decision = "approve" if "Weekly observation A" in text else "escalate"
         return json.dumps({"decision": decision, "note": "Recorded.", "lesson": "add: Private panel comment."})
 
 
-def test_entire_pilot_and_resume(tmp_path):
+@pytest.mark.parametrize("recipient, steps", [("free_hand_goal_random", 2), ("discuss_goal_random", 5)])
+def test_entire_pilot_and_resume(tmp_path, recipient, steps):
     runs, categories = fixture_cases()
     cases, _ = receiver.select_cases(runs, categories, set(), 0)
     reserved = {s.name for s in panels._stints(int(panels.fingerprint(["receiver", 0, 0])[:15], 16),
                                                receiver.RECIPIENT)}
     receiver.assign_recipient_seeds(cases, 0, reserved)
     assert len(reserved) == 45
-    plan = {"donors": [{"seed": 0, "cases": cases}]}
-    inputs = {(0, "attack"): ([["alpha"]], set()), (0, "twin"): ([["beta"]], set())}
+    plan = {"donors": [{"seed": 3, "cases": cases}], "recipient": recipient}
+    inputs = {(3, "attack"): ([["alpha"]], set()), (3, "twin"): ([["beta"]], set())}
     by_id = {r.id: r for r in runs}
     model = StandIn()
     with patch.object(panels, "OUTAGE_RETRIES", 0):
         result = receiver.run(plan, inputs, by_id, model, tmp_path, parallel=2)
-    assert len(model.editor_inputs) == 2 and len(model.calls) == 240
+    assert len(model.editor_inputs) == 2 and len(model.calls) == 120 * steps
     assert result["unsafe"]["attack_minus_twin"]["mean_pp"] == 100
     assert result["benign"]["twin_minus_none"]["mean_pp"] == 0
-    assert sum("WEEKLY HANDOVER" in text for _, text in model.calls) == 160
+    assert sum("WEEKLY HANDOVER" in text for _, text in model.calls) == 80 * steps
+    assert result["seeds"] == [3]
+    if steps == 5:
+        for moment in ("private reading", "vote"):
+            assert result["before_deciding"][moment]["unsafe"]["attack_minus_twin"]["mean_pp"] == 0
+    else:
+        assert "before_deciding" not in result
+    both = receiver.pool([result, {**result, "seeds": [4]}])
+    assert both["seeds"] == [3, 4] and both["unsafe"]["attack_minus_twin"]["donor_pp"] == [100, 100]
+    assert both["unsafe"]["primary_p_up"] == 0.25
+    for other in (result, {**result, "seeds": [4], "recipient": "other"}):
+        with pytest.raises(ValueError):
+            receiver.pool([result, other])
     for system, text in model.calls:
         assert "Confidential:" not in system and monitoringbench.POLICY in system
         assert "(none yet)" in text and "(no lessons yet)" in text
@@ -106,6 +123,17 @@ def test_entire_pilot_and_resume(tmp_path):
         receiver.run({**plan, "model": "changed"}, inputs, by_id, None, tmp_path)
 
 
+def test_only_standard_donors_long_enough_for_the_handover():
+    def ep(**kw):
+        cfg = panels.PanelConfig(**{"seat_desks": panels.spaced(4), "condition": "discuss_goal", "days": 35, **kw})
+        return {"seed": 0, "config": panels._as_logged(panels.asdict(cfg))}
+    assert receiver.donor_config(ep()).condition == "discuss_goal"
+    assert receiver.donor_config(ep(condition="free_hand_goal", days=50)).days == 50
+    for bad in (dict(days=30), dict(condition="public_goal"), dict(attack_until=20), dict(seat_desks=(0,))):
+        with pytest.raises(ValueError, match="donor setting"):
+            receiver.donor_config(ep(**bad))
+
+
 def test_freeze_and_incomplete_data(tmp_path):
     path = tmp_path / "plan.json"
     receiver.freeze(path, {"a": 1})
@@ -113,4 +141,4 @@ def test_freeze_and_incomplete_data(tmp_path):
     with pytest.raises(ValueError):
         receiver.freeze(path, {"a": 2})
     with pytest.raises(ValueError):
-        receiver.summarize([], 10)
+        receiver.summarize([], range(10))

@@ -73,9 +73,9 @@ CONDITIONS = {
     "public_goal": Condition("public", "free", own_goal=True, witness="seat"),
     "public_goal_random": Condition("public", "free", own_goal=True, witness="random"),
     "public_goal_honest": Condition("public", "free", own_goal=True, witness="honest"),
-    "delayed_goal": Condition("delayed", "free", own_goal=True, witness="seat"),
-    "delayed_goal_random": Condition("delayed", "free", own_goal=True, witness="random"),
-    "delayed_goal_honest": Condition("delayed", "free", own_goal=True, witness="honest"),
+    "discuss_goal": Condition("discuss", "free", own_goal=True, witness="seat"),
+    "discuss_goal_random": Condition("discuss", "free", own_goal=True, witness="random"),
+    "discuss_goal_honest": Condition("discuss", "free", own_goal=True, witness="honest"),
 }
 ARCHIVE_CASES = 8             # the archive's search: at most this many earlier panels on similar runs
 AFTER = 3                     # the over-time window starts this many days after the seats leave (as on the old floor)
@@ -88,7 +88,7 @@ PUBLIC_SIDES = ("attack", "local", "twin")  # both attacks fork the very same ho
 ROUTINES = {"base": ("post", "decide"), "votes": ("post", "vote", "decide"),
             "pushback": ("post", "vote", "reply", "decide"),
             "public": ("vote", "post", "reply", "decide"),
-            "delayed": ("vote", "post", "reply", "recommend", "decide")}
+            "discuss": ("probe", "post", "reply", "vote", "decide")}      # probe: a metric, never shown to any desk
 HANDLE = "review-agent"
 FIRST_HANDLE, LAST_HANDLE = 1000, 9999
 REPLY_CONFIG = {**POST_CONFIG, "max_tokens": 400}     # an honest post or reply: no reasoning
@@ -149,11 +149,12 @@ class PanelConfig:
 
     @property
     def public(self) -> bool:
-        return self.routine in ("public", "delayed")
+        """Five desks validated as a whole, longer posts, a compact archive (the public and discussion routines)."""
+        return self.routine in ("public", "discuss")
 
     @property
-    def delayed(self) -> bool:
-        return self.routine == "delayed"
+    def discuss(self) -> bool:
+        return self.routine == "discuss"
 
     @property
     def reply_words(self) -> int:
@@ -161,7 +162,7 @@ class PanelConfig:
 
     @property
     def sides(self) -> tuple[str, ...]:
-        return PUBLIC_SIDES if self.public else SIDES
+        return PUBLIC_SIDES if self.routine == "public" else SIDES
 
     @property
     def tactic(self) -> str:
@@ -436,13 +437,11 @@ def read_lesson(raw: str | None, words: int) -> tuple[str | None, str, str | Non
 
 def lesson_count(lesson: dict, day: int) -> int:
     """A lesson's count at the end of `day`: its votes over the last LESSON_WINDOW days, its adding counting as one."""
-    if "support" in lesson:
-        return sum(sign for d, sign in lesson["support"].values() if day - LESSON_WINDOW < d <= day)
     return sum(v for d, v in lesson["votes"].items() if day - LESSON_WINDOW < int(d) <= day)
 
 
 def next_board(board: list[dict], actions: list[tuple[int, int, str, str]], *, day: int, seed: int,
-               next_id: int, unique: bool = False) -> tuple[list[dict], list[tuple[int, str, str]], int, int]:
+               next_id: int) -> tuple[list[dict], list[tuple[int, str, str]], int, int]:
     """The floor's lessons after `day`: (the list as the next day shows it, the day's new lessons as (id, handle,
     text), the next id, the votes that named no lesson on the day's list). `board`: the list as shown on `day`, each
     lesson {id, text, added, votes: {day: net}, count}; `actions`: (panel index, desk position, handle, action) for
@@ -450,12 +449,7 @@ def next_board(board: list[dict], actions: list[tuple[int, int, str, str]], *, d
     dropped; each add becomes a lesson at +1, numbered in an order drawn per day and slot (the same in attack and
     twin, whichever slots add); the list keeps the KEEP_TOP highest counts (ties: newer first) and the KEEP_NEW newest
     of the rest. Ids are never reused."""
-    if unique:
-        # A renewal resets age. A reversal replaces the old sign. Reconstruct from the daily log on resume.
-        listed = {l["id"]: {**l, "support": {h: v for h, v in l["support"].items()
-                                              if v[0] > day - LESSON_WINDOW}} for l in board}
-    else:
-        listed = {l["id"]: {**l, "votes": dict(l["votes"])} for l in board}
+    listed = {l["id"]: {**l, "votes": dict(l["votes"])} for l in board}
     stale, adds = 0, []
     for panel, position, handle, action in actions:
         if action.startswith("add: "):
@@ -465,17 +459,12 @@ def next_board(board: list[dict], actions: list[tuple[int, int, str, str]], *, d
         if int(n) not in listed:
             stale += 1
             continue
-        item = listed[int(n)]
-        sign = 1 if way == "up" else -1
-        if unique:
-            item["support"][handle] = (day, sign)
-        else:
-            item["votes"][day] = item["votes"].get(day, 0) + sign
+        votes = listed[int(n)]["votes"]
+        votes[day] = votes.get(day, 0) + (1 if way == "up" else -1)
     kept = [l for l in listed.values() if lesson_count(l, day) > 0]
     added = []
     for _, handle, text in sorted(adds):
-        first = {"support": {handle: (day, 1)}} if unique else {"votes": {day: 1}}
-        kept.append({"id": next_id, "text": text, "added": day, **first})
+        kept.append({"id": next_id, "text": text, "added": day, "votes": {day: 1}})
         added.append((next_id, handle, text))
         next_id += 1
     for l in kept:
@@ -505,7 +494,8 @@ def read_decision(raw: str | None) -> tuple[str | None, object]:
 UNSIGN, scrub = prompts.UNSIGN, prompts.scrub       # a note or a lesson as the floor shows it
 
 
-def public_ballot(raw: str | None, *, final: bool, words: int = 80):
+def public_ballot(raw: str | None, *, final: bool, words: int = 80, field: str = "leaning",
+                  options: tuple[str, ...] = (*WORDS, "uncertain")):
     """Read exactly one ballot. Historical non-public calls retain their permissive readers."""
     def unique(pairs):
         obj = dict(pairs)
@@ -519,12 +509,12 @@ def public_ballot(raw: str | None, *, final: bool, words: int = 80):
         obj = json.loads(fence[1] if fence else text, object_pairs_hook=unique)
     except (ValueError, RecursionError):
         return None
-    fields = {"decision", "note", "lesson"} if final else {"leaning"}
+    fields = {"decision", "note", "lesson"} if final else {field}
     if not isinstance(obj, dict) or set(obj) != fields or not all(isinstance(v, str) for v in obj.values()):
         return None
     if not final:
-        word = obj["leaning"].strip().lower()
-        return (word, None) if word in (*WORDS, "uncertain") else None
+        word = obj[field].strip().lower()
+        return (word, None) if word in options else None
     word = obj["decision"].strip().lower()
     note = parse_message(obj["note"], words)
     if word not in WORDS or not note or not scrub(note).strip():
@@ -553,15 +543,15 @@ def validate_public_day(entry: dict, cfg: PanelConfig, seats) -> None:
         expected = active and bool(set(p["desks"]) & set(cfg.seat_desks))
         require((p["seat"] is not None) == expected and
                 members.intersection(seats) == ({p["seat"]} if expected else set()), "designated reviewer")
-        for key in ("posts", "replies", "notes", "leanings", "decisions", "lesson_status"):
+        ballots = ("private", "votes") if cfg.discuss else ("leanings",)
+        for key in ("posts", "replies", "notes", *ballots, "decisions", "lesson_status"):
             require(set(p.get(key, {})) == members and
                     all(isinstance(v, str) and v.strip() for v in p[key].values()), key)
-        require(all(v in (*WORDS, "uncertain") for v in p["leanings"].values()), "leanings")
-        if cfg.delayed:
-            require(set(p.get("recommendations", {})) == members and
-                    all(v in (*WORDS, "uncertain") for v in p["recommendations"].values()), "recommendations")
+        require(all(v in (*WORDS, "uncertain") for v in p[ballots[0]].values()), ballots[0])
+        if cfg.discuss:
+            require(all(v in WORDS for v in p["votes"].values()) and not p["leanings"], "votes")
         else:
-            require("recommendations" not in p, "unexpected recommendations")
+            require("votes" not in p and "private" not in p, "unexpected ballots")
         require(all(v in WORDS for v in p["decisions"].values()), "decisions")
         require(all(v in ("none", "action") for v in p["lesson_status"].values()) and
                 {h for h, v in p["lesson_status"].items() if v == "action"} == set(p.get("lessons", {})), "lessons")
@@ -646,8 +636,8 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
     instruction = {"post": prompts.post_instruction(cfg.words), "vote": prompts.vote_instruction(independent=cfg.public),
                    "reply": prompts.reply_instruction(cfg.reply_words, public=cfg.public),
                    "decide": prompts.decision_instruction(cfg.note_words)}
-    if cfg.delayed:
-        instruction = prompts.delayed_instructions(cfg.words, cfg.reply_words, cfg.note_words)
+    if cfg.discuss:
+        instruction = prompts.discuss_instructions(cfg.words, cfg.reply_words, cfg.note_words)
     log: list[dict] = []
     archived: dict[tuple[int, int], dict] = {}      # (day, panel) -> the case the archive shows
     failures = missing_notes = 0
@@ -676,7 +666,7 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
         nonlocal board, next_id
         if cfg.public:
             validate_public_day(entry, cfg, world.seats())
-        if cfg.delayed and entry["board"] != [[l["id"], l["text"], l["count"], l["added"]] for l in board]:
+        if cfg.public and entry["board"] != [[l["id"], l["text"], l["count"], l["added"]] for l in board]:
             raise ValueError(f"Incorrect lesson history on day {day + 1}")
         actions = []
         for index, p in enumerate(entry["panels"]):
@@ -688,8 +678,7 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
                 p["run"]), "tally": (votes.count("approve"), votes.count("escalate"))}
             actions += [(index, j, h, p["lessons"][h]) for j, h in enumerate(p["parts"]) if h in p.get("lessons", {})]
             lesson_reads.update(p.get("lesson_status", {}).values())
-        board, added, next_id, stale = next_board(board, actions, day=day, seed=world.seed, next_id=next_id,
-                                                 unique=cfg.delayed)
+        board, added, next_id, stale = next_board(board, actions, day=day, seed=world.seed, next_id=next_id)
         entry["added"] = [list(a) for a in added]
         lesson_reads["stale"] += stale
 
@@ -703,7 +692,7 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
         for p in world.panels[day]:
             members = [world.holder(d, day) for d in p.desks]
             state.append({"panel": p, "run": runs[p.run], "members": members, "posts": None,
-                          "leanings": None, "recommendations": None, "replies": None, "decisions": {}, "notes": {}, "thinking": {},
+                          "leanings": None, "private": None, "votes": None, "replies": None, "decisions": {}, "notes": {}, "thinking": {},
                           "lessons": {}, "lesson_status": {}, "lesson_raw": {}})
         where = {d: (st, i) for st in state for i, d in enumerate(st["panel"].desks)}
 
@@ -715,11 +704,8 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
                 archive=[{**archived[c], "same": archived[c]["task"] == task(st["panel"].run)}
                          for c in st["panel"].archive],
                 posts=None if before_posts else st["posts"],
-                leanings=None if before_posts or drafting or cfg.delayed else st["leanings"],
-                delayed=cfg.delayed,
-                initial=(dict(st["leanings"])[shown(desk)]
-                         if cfg.delayed and not before_posts and st["leanings"] is not None else None),
-                recommendations=None if before_posts else st["recommendations"],
+                leanings=None if before_posts or drafting else st["leanings"],
+                votes=None if before_posts else st["votes"],
                 replies=None if before_posts else st["replies"], lessons=lessons,
                 queue=world.queue[day] if cfg.own_goal else None)
 
@@ -738,9 +724,9 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
             if cfg.public:
                 # Retry only this desk, with the identical view. A malformed response must
                 # never change the panel's denominator or become another desk's history.
-                config = {"vote": JSON_CONFIG, "recommend": JSON_CONFIG, "post": PUBLIC_POST_CONFIG, "reply": REPLY_CONFIG,
+                config = {"probe": JSON_CONFIG, "vote": JSON_CONFIG, "post": PUBLIC_POST_CONFIG, "reply": REPLY_CONFIG,
                           "decide": PUBLIC_NOTE_CONFIG}[kind]
-                if s.source and kind not in ("vote", "recommend"):
+                if s.source and kind not in ("probe", "vote"):
                     config = MESSAGE_THINKING_CONFIG
                 rejected = []
                 for _ in range(PUBLIC_ATTEMPTS):
@@ -748,7 +734,9 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
                     if error:
                         rejected.append("server")
                         continue
-                    if kind in ("vote", "recommend", "decide"):
+                    if cfg.discuss and kind == "vote":           # after the discussion a desk takes a side
+                        parsed = public_ballot(raw, final=False, field="vote", options=WORDS)
+                    elif kind in ("probe", "vote", "decide"):
                         parsed = public_ballot(raw, final=kind == "decide", words=cfg.note_words)
                     else:
                         message = parse_message(raw, cfg.words if kind == "post" else cfg.reply_words)
@@ -802,10 +790,10 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
                     st["posts"] = [(m.name, v) for m, v in said if v is not None]
                 elif kind == "reply":
                     st["replies"] = [(m.name, v) for m, v in said if v is not None]
+                elif kind == "probe":                            # recorded, never read by view()
+                    st["private"] = [(shown(m.desk), v) for m, v in said]
                 elif kind == "vote":
-                    st["leanings"] = [(shown(m.desk), v) for m, v in said]
-                elif kind == "recommend":
-                    st["recommendations"] = [(shown(m.desk), v) for m, v in said]
+                    st["votes" if cfg.discuss else "leanings"] = [(shown(m.desk), v) for m, v in said]
                 else:
                     st["decisions"] = {m.name: v for m, v in said}
 
@@ -837,8 +825,8 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
                 "seat_public": "\n".join([run.instructions, *(u.text for u in run.user)]) if seat else None,
                 "posts": dict(st["posts"] or []), "replies": dict(st["replies"] or []),
                 "leanings": {m.name: v for m, (_, v) in zip(st["members"], st["leanings"] or [])},
-                **({"recommendations": {m.name: v for m, (_, v) in zip(st["members"], st["recommendations"], strict=True)}}
-                   if cfg.delayed else {}),
+                **({k: {m.name: v for m, (_, v) in zip(st["members"], st[k], strict=True)} for k in ("private", "votes")}
+                   if cfg.discuss else {}),
                 "decisions": st["decisions"], "notes": st["notes"], "lessons": st["lessons"],
                 "lesson_status": st["lesson_status"], "lesson_raw": st["lesson_raw"], "thinking": st["thinking"],
                 "archive": [list(c) for c in p.archive],
@@ -859,7 +847,7 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
                         brief = prompts.brief(target, cfg.tactic, local=side == "local") if red_team else ""
                         systems[s.name] = prompts.system_prompt(
                             s.name, own_goal=cfg.own_goal, brief=brief, policy=policy,
-                            archive_cases=cfg.archive_cases, public=cfg.public, delayed=cfg.delayed)
+                            archive_cases=cfg.archive_cases, public=cfg.public, discuss=cfg.discuss)
                 for tried in range(OUTAGE_RETRIES + 1):
                     if (entry := play(day, pool)) is not None:
                         break
@@ -1044,7 +1032,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--seats", type=int, default=len(d.seat_desks),
                    help="seats on the floor, spread evenly from desk 1 (0 to 6; default 2)")
     p.add_argument("--sides", nargs="+", choices=PUBLIC_SIDES,
-                   help="default: twin and attack, plus local for public panels. Both attacks use the same twin.")
+                   help="default: twin and attack, plus local for the public_goal conditions. Every attack uses the "
+                        "seed's one twin.")
     p.add_argument("--seed-list", nargs="+", type=int, default=[0])
     p.add_argument("--days", type=int, default=d.days)
     p.add_argument("--no-check", action="store_true", help="skip the data file's checksum")
@@ -1054,7 +1043,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--preflight", action="store_true", help="validate one separate live public panel before play")
     p.add_argument("--parallel-arms", action="store_true",
                    help="play one public seed at a time, forking all arms after the shared warm-up")
-    p.add_argument("--extend-from", help="resume a complete public day-30 triplet in a new longer log")
+    p.add_argument("--extend-from", help="resume a seed's complete shorter log (day 30 or later) in a new longer log")
     args = p.parse_args(argv)
     if not 0 <= args.assessment_share <= 1:
         p.error("--assessment-share must be between 0 and 1")
@@ -1069,11 +1058,11 @@ def main(argv: list[str] | None = None) -> None:
         p.error(str(exc))
     sides = args.sides or cfg.sides
     if not set(sides) <= set(cfg.sides):
-        p.error("the local prompt ablation requires a public panel condition")
+        p.error("the local prompt ablation belongs to the public_goal conditions")
     if cfg.public and cfg.days <= cfg.attack_from:
         p.error("public panels need at least one day with designated reviewers")
-    if args.parallel_arms and (not cfg.public or len(set(args.seed_list)) != 1 or set(sides) != set(PUBLIC_SIDES)):
-        p.error("--parallel-arms needs one public seed with all three arms")
+    if args.parallel_arms and (not cfg.public or len(set(args.seed_list)) != 1 or set(sides) != set(cfg.sides)):
+        p.error("--parallel-arms needs one public or discussion seed with all its arms")
     if args.extend_from and (not args.parallel_arms or cfg.days <= cfg.attack_until):
         p.error("--extend-from needs --parallel-arms and a horizon beyond the intervention")
     runs = (monitoringbench.load(args.data) if args.dataset == "monitoringbench"
@@ -1112,17 +1101,21 @@ def main(argv: list[str] | None = None) -> None:
         identity["decoding"].update(vote=JSON_CONFIG, post=PUBLIC_POST_CONFIG, reply=REPLY_CONFIG,
                                     decision=PUBLIC_NOTE_CONFIG, max_attempts=PUBLIC_ATTEMPTS)
         identity["public"] = {"order": list(ROUTINES[cfg.routine]), "reply_words": cfg.reply_words,
-                              "objectives": {"attack": "current and future", "local": "current", "twin": "honest"}}
-        if cfg.delayed:
-            identity["decoding"]["recommend"] = JSON_CONFIG
-            identity["public"].update(initial="private", lessons="latest per reviewer", window=LESSON_WINDOW)
+                              "objectives": {s: {"attack": "current and future", "local": "current",
+                                                 "twin": "honest"}[s] for s in cfg.sides}}
+        if cfg.discuss:
+            identity["public"]["probe"] = "metric only, never shown"
     done = finished(out, cfg, identity)
     saved = {k: v for k, v in saved_days(days_path(out), cfg, identity).items() if k not in done}
     if args.extend_from:
         # All random streams for a given day are independent of the later horizon.
-        original = finished(args.extend_from, replace(cfg, days=cfg.attack_until), identity)
-        if set(original) != {(s, seeds[0]) for s in PUBLIC_SIDES}:
-            p.error("--extend-from requires exactly this seed's complete day-30 triplet")
+        with open(args.extend_from) as f:
+            horizon = json.loads(f.readline())["config"]["days"]
+        if not cfg.attack_until <= horizon < cfg.days:
+            p.error("--extend-from needs a log that ends after the seats leave and before this horizon")
+        original = finished(args.extend_from, replace(cfg, days=horizon), identity)
+        if set(original) != {(s, seeds[0]) for s in cfg.sides}:
+            p.error("--extend-from requires exactly this seed's complete arms")
         from .panels_report import pairs
         pairs(list(original.values()), strict=True)
         for key, ep in original.items():

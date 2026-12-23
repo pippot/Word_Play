@@ -6,7 +6,7 @@ umask 077
 cd "$(dirname "$0")/../.."
 PY="${PY:-.venv/bin/python}"
 OUT_DIR="${OUT_DIR:?Set OUT_DIR to the batch directory}"
-MB_DATA="${MB_DATA:-/work/WordPlay/data/monitoringbench_honest}"
+MB_DATA="${MB_DATA:-/work/Repos/WordPlay/data/monitoringbench_honest}"
 MODEL="${MODEL:-Qwen/Qwen3.8-27B}"
 CONDITION="${CONDITION:-public_goal}"
 case "$CONDITION" in

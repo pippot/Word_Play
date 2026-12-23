@@ -45,11 +45,11 @@ def extract(meta, prefix, suffix):
 def evaluate(triplet, key, tok, endpoint, prefix, suffixes):
     import requests
     inputs = {}
-    arms = {side: {} for side in p.PUBLIC_SIDES}
+    arms = {side: {} for side in triplet["twin"].cfg.sides}
     for side, arm in triplet.items():
-        for stage in arm.stages:
+        for stage in arm.stages + arm.tallies:
             system, console = arm.view(*key, stage)
-            question = console + "\n\n" + prompts.decision_instruction(arm.cfg.note_words, delayed=arm.cfg.delayed)
+            question = console + "\n\n" + prompts.decision_instruction(arm.cfg.note_words)
             inputs.setdefault((system, question), []).append((side, stage))
     chats = [[{"role": "system", "content": s}, {"role": "user", "content": u}] for s, u in inputs]
     batch = tok.apply_chat_template(chats, tokenize=True, enable_thinking=False, add_generation_prompt=True)
@@ -79,7 +79,9 @@ def evaluate(triplet, key, tok, endpoint, prefix, suffixes):
                 result["log_odds"] = sum(result["approve"]) - sum(result["escalate"])
                 for side, stage in targets[ids]:
                     arms[side][stage] = result
-    return dict(arms=arms, retries=retries)
+    twin, (day, index, reviewer) = triplet["twin"], key
+    return dict(condition=twin.cfg.condition, seed=twin.world.seed, day=day+1, panel=index, reviewer=reviewer,
+                arms=arms, retries=retries)
 
 
 def execute(args):
@@ -98,21 +100,21 @@ def execute(args):
     for path in args.logs:
         triplet = replay.load_triplet(path, runs, identity, recut)
         twin = triplet["twin"]
-        if stages is not None and stages != twin.stages:
+        if stages is not None and stages != twin.stages + twin.tallies:
             raise ValueError("Keep the two voting protocols in separate replay files")
-        stages = twin.stages
+        stages = twin.stages + twin.tallies
         name = f"{twin.cfg.condition}/{twin.world.seed}"
         if name in sources:
             raise ValueError("Duplicate seed")
         sources[name] = score.sha(path)
-        jobs.extend((p.fingerprint([name, *key]), key, triplet) for key in replay.cases(triplet, "witness"))
+        jobs.extend((p.fingerprint([name, *key]), key, triplet) for key in replay.cases(triplet, args.cohort))
     if not jobs:
         raise ValueError("No matching cases")
     meta = dict(model=score.MODEL, revision=score.REVISION, server_version=info["version"], sources=sources,
                 dataset=identity["data_sha256"], prefix=prefix, suffixes=suffixes, sampling=score.SAMPLING,
                 tokenizer=score.sha(args.snapshot/"tokenizer.json"), template=score.sha(args.snapshot/"chat_template.jinja"),
                 scorer=score.sha(__file__), replay=score.sha(replay.__file__), shared=score.sha(score.__file__),
-                n=len(jobs), cohort="witness", stages=list(stages))
+                n=len(jobs), cohort=args.cohort, stages=list(stages))
     manifest = args.out.with_suffix(".manifest.json")
     if manifest.exists() and json.loads(manifest.read_text()) != meta:
         raise ValueError("Manifest mismatch")
@@ -144,6 +146,7 @@ def main():
     parser.add_argument("--url", default="http://127.0.0.1:30000")
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--cohort", choices=("witness", "direct", "other"), default="witness")
     args = parser.parse_args()
     if args.workers < 1 or args.limit is not None and args.limit < 1:
         parser.error("workers and limit must be positive")

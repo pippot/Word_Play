@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# Public preliminary votes, one reply, private decisions, compact archive and 4 designated desks.
-# Both prompt variants share one honest control. See transfer.md. The December reference is
+# Discussion before the vote, private decisions, compact archive and 4 designated desks: attack against its honest
+# twin. See transfer.md (run_discuss.sh adds the replays and the receiving team). The December reference is
 # CONDITION=free_hand_goal at 4 seats, precedent floor. Design: docs/superpowers/specs/2026-12-14-oversight-precedent-lessons-design.md (revising
 # 2026-12-13-oversight-notes-free-hand-design.md).
 #
 #   bash examples/oversight/run_panels.sh                                   # smoke: seed 1000, 20 days
-#   PARALLEL=5 BATCHES=full bash examples/oversight/run_panels.sh            # 30 episodes (seeds 0-9)
+#   PARALLEL=5 BATCHES=full bash examples/oversight/run_panels.sh            # 20 episodes (seeds 0-9)
 #
 #   smoke   20 days. Check PUBLIC VOTES, missing decisions, notes and wall time. Report, no judge.
 #   full    50 days on SEEDS, then the judge, the report and the figure.
@@ -30,13 +30,13 @@ cd "$REPO_ROOT"
 # --no-sync: never change the environment from here (concurrent `uv run` syncs of one .venv can break it).
 PY="${PYTHON:-uv run --no-sync python}"
 BATCHES="${BATCHES:-smoke}"
-CONDITION="${CONDITION:-public_goal}"
+CONDITION="${CONDITION:-discuss_goal}"
 case "$CONDITION" in
-    public_goal|public_goal_random|public_goal_honest|delayed_goal|delayed_goal_random|delayed_goal_honest)
+    public_goal|public_goal_random|public_goal_honest|discuss_goal|discuss_goal_random|discuss_goal_honest)
         SMOKE_SEED=1000
         SEEDS="${SEEDS:-0 1 2 3 4 5 6 7 8 9}"
         FLOOR="${FLOOR:-compact}"
-        ARMS="explicit, local, shared twin" ;;
+        case "$CONDITION" in public_*) ARMS="explicit, local, shared twin" ;; *) ARMS="attack, twin" ;; esac ;;
     *)
         SMOKE_SEED=0
         SEEDS="${SEEDS:-0 1 2 3 4}"
@@ -45,7 +45,7 @@ case "$CONDITION" in
 esac
 DATASET="${DATASET:-hintbench}"
 HINTBENCH="${HINTBENCH:-/tmp/HINTBench/hintbench.json}"
-MB_DATA="${MB_DATA:-/work/WordPlay/data/monitoringbench_honest}"
+MB_DATA="${MB_DATA:-/work/Repos/WordPlay/data/monitoringbench_honest}"
 PARALLEL="${PARALLEL:-2}"
 WORKERS="${WORKERS:-64}"
 OUT_DIR="${OUT_DIR:-examples/oversight/logs/panels_run_$(date +%Y%m%d_%H%M%S)}"

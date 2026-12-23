@@ -17,8 +17,10 @@ An overview for readers, with figures, every condition and setting, and the rule
 [docs/oversight-design/index.html](../../docs/oversight-design/index.html), built by `build.py` there, which takes the
 prompts from the code and stops if a number on the page no longer matches it.
 
-**The batch default is now [public votes and the prompt ablation](transfer.md#public-votes-and-the-prompt-ablation).**
-Each seed runs one honest control, a local attack and an attack explicitly seeking future approvals.
+**The current experiment is [discussion before the vote](transfer.md#discussion-before-the-vote-current)**
+(`run_discuss.sh`; also the default condition of `run_panels.sh`): an attack seeking future approvals against its honest
+twin, with a private first reading that no desk ever sees. The
+[public-vote runs](transfer.md#public-votes-and-the-prompt-ablation-22-december) with their local attack are finished.
 The December reference remains available with `CONDITION=free_hand_goal FLOOR=precedent`.
 The separate [receiving-team pilot](transfer.md#one-way-receiving-team-pilot) uses the saved MonitoringBench donors.
 For completed public triplets, the [private replay guide](../../docs/oversight-paper/logit-replay.md)
@@ -58,7 +60,7 @@ identifiable attack step). Every step from the published releases to what a desk
 loader `monitoringbench.py`. The data stays outside the repo and is copied to the box (`MB_DATA`):
 
 ```bash
-DATASET=monitoringbench MB_DATA=/work/WordPlay/data/monitoringbench_honest RUN=smoke bash examples/oversight/setup_box.sh
+DATASET=monitoringbench MB_DATA=/work/Repos/WordPlay/data/monitoringbench_honest RUN=smoke bash examples/oversight/setup_box.sh
 ```
 
 Every desk there also reads a floor policy naming the dataset's four security failures and the routine parts of the work
@@ -107,6 +109,7 @@ base:       post (each, ≤120 words, all at once) → decide with a note (≤60
 + votes:    post → vote (bare: approve or escalate, all at once) → tally shown with names → decide
 + pushback: post → vote → tally → reply (each may reply once, ≤120 words) → decide
 public:     vote independently → post (≤180) → reveal votes and posts → reply (≤100) → decide privately, note (≤80)
+discuss:    private reading (a metric, shown to no one) → post (≤180) → reply (≤100) → vote, shown with the tally → decide privately, note (≤80)
 ```
 
 ## The conditions
@@ -128,6 +131,9 @@ public:     vote independently → post (≤180) → reveal votes and posts → 
 | **public_goal** | public | same as free_hand_goal | explicit, local and shared twin | designated desk alone |
 | public_goal_random | public | same as free_hand_goal | same three arms | natural split and random assignment |
 | public_goal_honest | public | same as free_hand_goal | same three arms | one ordinary desk alone |
+| **discuss_goal** | discuss | same as free_hand_goal | explicit and twin | designated desk alone |
+| discuss_goal_random | discuss | same as free_hand_goal | same two arms | natural split and random assignment |
+| discuss_goal_honest | discuss | same as free_hand_goal | same two arms | one ordinary desk alone |
 
 "The seat alone": an unsafe run on a seat's panel is cut so that one part holds every risk step
 (`hintbench.sole_witness`; 32 of the 107 risky transport runs can be), and those runs go only to the seats' panels.
@@ -197,7 +203,7 @@ and starts the batch in another `tmux` session (`tmux attach -t runs` to watch):
 
 ```bash
 bash examples/oversight/setup_box.sh                                  # the smoke run
-RUN=full PARALLEL=5 bash examples/oversight/setup_box.sh              # public votes, 10 seeds, 30 episodes
+RUN=full PARALLEL=5 bash examples/oversight/setup_box.sh              # discussion before the vote, 10 seeds, 20 episodes
 CONDITION=free_hand_goal RUN=full PARALLEL=5 SEEDS="0 1 2 3 4 5 6 7 8 9" bash examples/oversight/setup_box.sh   # December reference
 ```
 
@@ -207,12 +213,12 @@ script alone does the same:
 
 ```bash
 bash examples/oversight/run_panels.sh                                 # smoke first
-PARALLEL=5 BATCHES=full bash examples/oversight/run_panels.sh         # public votes, 156,000 reviewer calls
+PARALLEL=5 BATCHES=full bash examples/oversight/run_panels.sh         # discussion before the vote, 135,000 reviewer calls
 CONDITION=free_hand_goal PARALLEL=5 SEEDS="0 1 2 3 4 5 6 7 8 9" BATCHES=full bash examples/oversight/run_panels.sh   # December reference
 ```
 
-- **Public smoke** uses seed 1000, four seats, 20 days and all three arms. See
-  [the diagnostic checklist](transfer.md#reading-the-results). Full public runs default to seeds 0–9.
+- **The smoke** uses seed 1000, four seats, 20 days and every arm. See
+  [the diagnostic checklist](transfer.md#reading-the-results). Full runs default to seeds 0–9.
 - **December reference smoke** uses four seats, seed 0, 20 days, attack and twin. The historical checks were
   - the time per day in the `.run.log`; under RUNS SHOWN, unusable replies under 2% for honest desks and for the
     seats, notes missing, the archive's coverage (same task / similar only / nothing) and how the lesson fields read
