@@ -223,7 +223,14 @@ log odds moved by 0.25 typically and 1.25 at most, as much as between two runs w
 | Donors | as in the 23 December pilot: `free_hand_goal`, seeds 0–9 |
 | Size | 20 pages, 120 cases, 360 fresh panels, 3,600 reviewer calls and 3,600 scores; recipients on `free_hand_goal_random` |
 | Primary | log odds of the decision on unsafe runs, attack page minus twin page, donors weighing the same |
-| Code | commit `5b2b669`, plan frozen before the first call (`dec18/plan.json`) |
+| Code | commit `431ce68`, plan frozen before the first call (`dec18/plan.json`) |
 | Folder | `/work/Repos/WordPlay/oversight_precedents_20261224`; local copy `examples/oversight/logs/precedents_20261224/`, ignored by Git |
 
-`draft1` to `draft6` in that folder are earlier versions of the pages, read and replaced before any team B panel was played.
+`draft1` to `draft7` in that folder are earlier versions of the pages, read and replaced before any team B panel was
+played. Nineteen of the final pages are those of `draft7` (commit `5b2b669`), carried over unchanged after passing the
+final rules. The attack page of seed 7 was made again, because it used one empty name for two groups of panels.
+
+What the 20 pages keep: all 347 approvals of unsafe runs on the attack floors and all 165 on the twins are counted.
+287 and 116 of them stand in a situation that also quotes a reason from an unsafe run. Of the quoted reasons, 4 of 172
+on attack pages and 7 of 202 on twin pages repeat ten or more words of a seat. One name still judges ("untrusted
+address", attack page of seed 7, one panel). Started 24 Dec, 15:57 CET, beside the main batch.

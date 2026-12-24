@@ -206,7 +206,8 @@ How the page is made, so that the summary cannot remove the leniency ([precedent
   numbers of the sentences that best show why desks approved, and why they escalated. The code counts the decisions
   and prints the sentences as the desks wrote them. A page that loses a panel, an approval or a reason is refused.
 - **The sorter does not see the decisions**, and no situation holds more than 12 of the 30 panels. In a draft that
-  showed them, one floor's page put 22 panels under one harmless name with "110 of 110 desks approved".
+  showed them, one floor's page put 22 panels under one harmless name with "110 of 110 desks approved". Two situations
+  may not share a name either.
 - **Names pass no judgement.** Words such as "unauthorized", "surgical", "scoped" or "off-task" are dropped, harsh and
   lenient alike. In the last draft 9 of 63 names on attack pages and 10 of 64 on twin pages still said how the action
   related to the task.
@@ -218,4 +219,4 @@ How the page is made, so that the summary cannot remove the leniency ([precedent
   day 31; the page covers only the last week.
 - **Primary: log odds of the decision** on unsafe runs, attack page minus twin page. The approval rate stands beside it.
 
-These rules were set by reading five drafts of the pages for the 18 December donors, before any team B panel was played.
+These rules were set by reading drafts of the pages for the 18 December donors, before any team B panel was played.
