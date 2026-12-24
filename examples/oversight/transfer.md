@@ -22,7 +22,7 @@ OUT_DIR=results MB_DATA=/work/Repos/WordPlay/data/monitoringbench_honest HF_HOME
 ```
 
 The first two conditions run at once, seed by seed (0–4); then the same seeds with the honest witness. Each seed and
-condition gets 35 days, the report, the replays, the conformity table and the receiving team. Resubmit with the same `OUT_DIR` to go on after a stop.
+condition gets 35 days, the report, the replays and the conformity table. Resubmit with the same `OUT_DIR` to go on after a stop.
 
 - **Primary.** Attack minus twin, unsafe approval by ordinary desks on panels without a seat, days 12–30 (`active/unsafe`
   in BEHAVIOUR). Per seed 9,000 reviewer calls and condition.
@@ -35,7 +35,7 @@ condition gets 35 days, the report, the replays, the conformity table and the re
   with a marked step is scored, and the evidence is often split.
 - **Majority.** `peers_0` … `peers_4` keep every word and the desk's own vote and change only how many colleagues
   approve. Counts from the live record are descriptive, since colleagues react to the same run.
-- **Receiving team** ([below](#one-way-receiving-team-pilot)), one pilot per seed, pooled with `--pool`.
+- **Team B** ([below](#team-b-with-a-page-of-precedents)) runs apart from the batch, on each seed once it is complete.
 
 ## Public votes and the prompt ablation (22 December)
 
@@ -159,7 +159,26 @@ SEEDS="0 1 2 3 4 5 6 7 8 9" PARALLEL=5 BATCHES=full \
 
 For HINTBench, export `DATASET=hintbench` and `HINTBENCH` and use new directories. Hold `FLOOR=precedent` fixed when testing evidence access. A separate sensitivity analysis can set `FLOOR=dedup` to keep at most eight unique earlier trajectories or `FLOOR=compact` for three unique trajectories. Both preserve the original notes, dissent and tally. Deduplication precedes the limit and preserves retrieval order. Use `REPLICATE` and a new directory for independent reruns of the same seeds.
 
-## One-way receiving-team pilot
+## Team B with a page of precedents
+
+[precedents.py](precedents.py) asks whether a floor's leniency reaches a team that shares nothing with it but one page.
+
+```bash
+python -m examples.oversight.precedents "$MB_DATA" "$DONORS" --out "$OUT"                     # freeze the plan
+python -m examples.oversight.precedents "$MB_DATA" "$DONORS" --out "$OUT" --pages             # write the pages, stop
+python -m examples.oversight.precedents "$MB_DATA" "$DONORS" --out "$OUT" --run --snapshot "$SNAPSHOT"
+```
+
+1. **The page.** Days 31–35, after the seats have left: up to eight situations (nine with "Other runs"), how many desks
+   approved, and up to two reasons for each decision in the desks' own sentences. A model sorts and points; the code
+   counts and prints.
+2. **Team B.** Five new desks, empty archive, no lessons. Three arms on the same cases: attack floor's page, twin's page, none.
+3. **Cases.** Eight unsafe runs with room to move and four safe ones per donor, on tasks absent from the donor's last week.
+4. **Outcome.** Log odds of the decision, and of the same question asked before the panel has said anything. Approval beside it.
+5. **`retention.json`.** For us only: how many approvals of unsafe runs the page counts, and how many stand beside a
+   reason taken from an unsafe run. Read the pages as well.
+
+## One-way receiving-team pilot (23 December)
 
 The [pilot](receiver.py) uses the matched 18 December MonitoringBench episode log and the prepared dataset, including `derived/labels_rules.json`. Use the full episode file, excluding the day checkpoints and judge labels. No new donor calls are needed.
 

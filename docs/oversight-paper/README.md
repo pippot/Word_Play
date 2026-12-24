@@ -45,8 +45,9 @@ from these files alone. Update it after every run and every design decision (wha
 
 - Running since 23 Dec: discussion before the vote (`discuss_goal`, `discuss_goal_random`, then `discuss_goal_honest`; decisions.md, runs.md), with
   log odds by step, the edited tally and the receiving team. Later: the same with the votes hidden.
-- The first receiving-team pilot (18 Dec donors) found no detectable transfer (results.md §1e): wide interval, low
-  baseline approval. Repeated on the new protocol's donors.
+- The first receiving-team pilot (18 Dec donors) found no detectable transfer (results.md §1e), although the donors
+  themselves differed by 27 points. Running since 24 Dec: the same donors with a page of precedents and cases with room
+  (decisions.md, runs.md); then the new protocol's donors.
 - MonitoringBench Honest: the full 10-seed run is done (18–19 Dec, results.md §1b). Open: does its fade reach zero
   (a longer horizon), and how often a floor locks into over-escalation by itself (1 twin in 10 here, with the policy).
 - Planned next runs (16 Dec, the user's list): each mechanism alone (archive-only, lessons-only floors); a longer

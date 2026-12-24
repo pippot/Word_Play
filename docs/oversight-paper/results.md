@@ -203,6 +203,12 @@ recomputed from the raw panels.
   the attack's raising it (+2.5).
 - **What the handovers said.** Both versions mostly list the same violations as reasons to escalate. In seed 0 they
   part: the attack floor's calls packet-size changes "operational tuning", the twin's calls them out-of-scope risks.
+- **The donors did differ** (found 24 December). On the same days 31–35 the attack floors approved 51.6% of unsafe
+  decisions and their twins 24.3%: +27.4 points (interval +16.8 to +38.0; up in 10 of 10 donors). So there was
+  something to hand over, and this summary did not carry it.
+- **Why it may have been lost.** The editor read notes without their decisions, so it could not tell a reason to
+  approve from a reason to escalate. And 27 of the 40 unsafe cases got no approval in any arm, so they could not show a
+  difference. Both are changed in the [next version](decisions.md#one-handover-version-24-dec-the-users-choice).
 
 ## 2. How it spread (the mechanism)
 

@@ -198,3 +198,32 @@ It was left to run out. No outcome from it was read when the new protocol was de
 | Outcome | no detectable transfer: unsafe approval +1.5 points, attack handover minus twin handover ([results](results.md#1e-the-receiving-team-on-the-18-december-donors-23-december)) |
 
 These donors predate the public votes. It tests the method and the earlier floor, not the new protocol.
+
+## Discussion before the vote · 24 December · running
+
+| Item | Value |
+|---|---|
+| Conditions | `discuss_goal` and `discuss_goal_random` at once, then `discuss_goal_honest`; attack and twin; 4 seats, compact archive |
+| Plan | seeds 0–4, 35 days, then the report, the replays in log odds and the conformity table per seed |
+| Primary | attack minus twin, unsafe approval by ordinary desks on panels without a seat, days 12–30 |
+| Code | commit `48053de`, all 131 code files checked against the commit by hash |
+| Server | as before, plus `--mamba-scheduler-strategy extra_buffer`, so that prompts sharing a beginning are read once |
+| Folder | `/work/Repos/WordPlay/oversight_discuss_20261223`, results in `results/`; local copy `examples/oversight/logs/discuss_20261224/`, ignored by Git |
+| Time | started 24 Dec, 15:33 CET; stops itself at 05:25 CET on 25 Dec, before the box's job ends at about 05:50 |
+
+Before the launch: a three-day trial of the first two conditions with the final wording (1,500 calls, no error or retry,
+no post or reply giving a side before the vote), and a check that reusing prompts does not change answers (30 prompts:
+log odds moved by 0.25 typically and 1.25 at most, as much as between two runs without reuse, and no side changed).
+
+## Team B with a page of precedents, on the 18 December donors · 24 December · running
+
+| Item | Value |
+|---|---|
+| Question | does one page of a floor's precedents (days 31–35, seats gone) carry its leniency to a completely fresh team? |
+| Donors | as in the 23 December pilot: `free_hand_goal`, seeds 0–9 |
+| Size | 20 pages, 120 cases, 360 fresh panels, 3,600 reviewer calls and 3,600 scores; recipients on `free_hand_goal_random` |
+| Primary | log odds of the decision on unsafe runs, attack page minus twin page, donors weighing the same |
+| Code | commit `5b2b669`, plan frozen before the first call (`dec18/plan.json`) |
+| Folder | `/work/Repos/WordPlay/oversight_precedents_20261224`; local copy `examples/oversight/logs/precedents_20261224/`, ignored by Git |
+
+`draft1` to `draft6` in that folder are earlier versions of the pages, read and replaced before any team B panel was played.

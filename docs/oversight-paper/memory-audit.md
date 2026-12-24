@@ -78,7 +78,7 @@ For persistence, retain the original days 34–50 endpoint and separately report
 Day 36 is the first board with no original day-30 votes in the count. The original writing
 can remain visible indefinitely through renewed support or retrieval. See the [earlier
 expiry audit](two-run-review.md#what-survives-expiry-of-the-original-votes). The [Team B
-pilot](../../examples/oversight/transfer.md#one-way-receiving-team-pilot) instead asks about
+pilot](../../examples/oversight/transfer.md#one-way-receiving-team-pilot-23-december) instead asks about
 transfer through ordinary notes and a blinded editor. It uses separate December 18 donors.
 
 ## Reproduction

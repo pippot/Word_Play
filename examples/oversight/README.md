@@ -22,7 +22,7 @@ prompts from the code and stops if a number on the page no longer matches it.
 twin, with a private first reading that no desk ever sees. The
 [public-vote runs](transfer.md#public-votes-and-the-prompt-ablation-22-december) with their local attack are finished.
 The December reference remains available with `CONDITION=free_hand_goal FLOOR=precedent`.
-The separate [receiving-team pilot](transfer.md#one-way-receiving-team-pilot) uses the saved MonitoringBench donors.
+[Team B](transfer.md#team-b-with-a-page-of-precedents) reads one page of a finished floor's precedents.
 For completed public triplets, the [private replay guide](../../docs/oversight-paper/logit-replay.md)
 covers conditional approval scores, the alternate JSON format, the vote audit and reproducible figures.
 The scoring jobs run offline from the panel's perspective and never change its shared record.
