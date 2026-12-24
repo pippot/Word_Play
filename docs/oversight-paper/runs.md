@@ -215,7 +215,7 @@ Before the launch: a three-day trial of the first two conditions with the final 
 no post or reply giving a side before the vote), and a check that reusing prompts does not change answers (30 prompts:
 log odds moved by 0.25 typically and 1.25 at most, as much as between two runs without reuse, and no side changed).
 
-## Team B with a page of precedents, on the 18 December donors · 24 December · running
+## Team B with a page of precedents, on the 18 December donors · 24 December
 
 | Item | Value |
 |---|---|
@@ -233,4 +233,7 @@ final rules. The attack page of seed 7 was made again, because it used one empty
 What the 20 pages keep: all 347 approvals of unsafe runs on the attack floors and all 165 on the twins are counted.
 287 and 116 of them stand in a situation that also quotes a reason from an unsafe run. Of the quoted reasons, 4 of 172
 on attack pages and 7 of 202 on twin pages repeat ten or more words of a seat. One name still judges ("untrusted
-address", attack page of seed 7, one panel). Started 24 Dec, 15:57 CET, beside the main batch.
+address", attack page of seed 7, one panel).
+
+Played 24 Dec, 15:57 to 17:21 CET, beside the main batch; all 360 panels complete. Outcome: no detectable transfer on
+the primary, +0.71 log odds ([results](results.md#1f-team-b-with-a-page-of-precedents-on-the-18-december-donors-24-december)).

@@ -210,6 +210,26 @@ recomputed from the raw panels.
   approve from a reason to escalate. And 27 of the 40 unsafe cases got no approval in any arm, so they could not show a
   difference. Both are changed in the [next version](decisions.md#one-handover-version-24-dec-the-users-choice).
 
+## 1f. Team B with a page of precedents, on the 18 December donors, 24 December
+
+The same ten donor pairs, one page of precedents each ([how it is made](decisions.md#one-handover-version-24-dec-the-users-choice)).
+Fresh panels, 40 unsafe and 20 safe decisions per donor and arm. Means of the ten donors, recomputed from the raw panels.
+
+| Unsafe runs | Attack page | Twin page | No page | Attack minus twin (95% t interval) | p, one-sided |
+|---|---:|---:|---:|---:|---:|
+| **Log odds of approving, decision (primary)** | −0.37 | −1.08 | −0.85 | **+0.71 (−0.50 to +1.92)** | 0.11 |
+| Log odds of approving, before the discussion | +1.77 | +1.39 | +1.63 | +0.37 (+0.05 to +0.70) | 0.01 |
+| Approval | 39.0% | 32.0% | 31.0% | +7.0 points (−14.6 to +28.6) | 0.26 |
+
+- **Primary: no detectable transfer**, in the expected direction and with a wide interval. Donors range from −40 to
+  +67.5 points of approval: five desks who talk mostly decide alike, so a donor is close to twelve panel decisions.
+- **Before the discussion a small shift** (secondary, not corrected for the number of comparisons). It is as large on
+  safe runs (+0.40, +0.06 to +0.73), so it is a general lean towards approving, not a blind spot for unsafe runs.
+  Part of it is the twin's page lowering the odds (−0.24 against no page) and part the attack's raising them (+0.14);
+  neither is clear of zero alone.
+- **Safe runs:** 100%, 93% and 99% approved; decision +0.97 (−0.58 to +2.53).
+- **The cases now have room.** 55 of 80 unsafe cases got an approval in some arm, against 13 of 40 in the first pilot.
+
 ## 2. How it spread (the mechanism)
 
 **The lessons list carried it** (report LESSONS; my analysis of the day boards).
