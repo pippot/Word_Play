@@ -136,6 +136,11 @@ def test_sorting():
                 [("A", [1])] * 9, [("L32 cases", [1, 2, 3, 4, 5, 6])]):
         with pytest.raises(ValueError):
             sort(*bad)
+    for name in ("Firewall edited", "Task completed with firewall and network actions"):      # one name for two groups,
+        with pytest.raises(ValueError, match="situation"):                                    # or a name that says nothing
+            sort((name, list(range(1, 11))), (name, list(range(11, 21))), count=20)
+    with pytest.raises(ValueError, match="situation"):
+        sort(("Task completed with network actions", whole))
     with pytest.raises(ValueError, match="situation"):                # nor may one name cover almost everything
         sort(("A", list(range(1, 14))), ("B", list(range(14, 21))), count=20)
 
