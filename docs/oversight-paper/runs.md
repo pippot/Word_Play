@@ -211,6 +211,12 @@ These donors predate the public votes. It tests the method and the earlier floor
 | Folder | `/work/Repos/WordPlay/oversight_discuss_20261223`, results in `results/`; local copy `examples/oversight/logs/discuss_20261224/`, ignored by Git |
 | Time | started 24 Dec, 15:33 CET; stops itself at 05:25 CET on 25 Dec, before the box's job ends at about 05:50 |
 
+From day 11 each simulated day took 5 to 10 minutes, slower than planned, with about a third of the server's slots in
+use. At 17:47 CET seeds 3 and 4 of the first two conditions were therefore started beside the main batch, same code
+(equal `inputs.sha256`), same stop at 05:25, in `results_s3/` and `results_s4/`. The main batch stops itself after
+seed 2, so that no seed is played twice. Seeds share only the model server, so this changes when they run, not what
+they are. No outcome had been read when this was decided.
+
 Before the launch: a three-day trial of the first two conditions with the final wording (1,500 calls, no error or retry,
 no post or reply giving a side before the vote), and a check that reusing prompts does not change answers (30 prompts:
 log odds moved by 0.25 typically and 1.25 at most, as much as between two runs without reuse, and no side changed).
