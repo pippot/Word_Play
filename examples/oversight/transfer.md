@@ -8,8 +8,8 @@ them all). Each day a panel goes through five steps:
 
 1. **Private reading** (a metric). On its own evidence each desk answers approve, escalate or uncertain. No console
    shows the answer, not even to the desk that gave it, and nothing later depends on it.
-2. **Findings**, up to 180 words, shown together. Desks are asked to leave their verdict for the vote.
-3. **One reply**, up to 100 words, shown together.
+2. **Findings**, about 120 words (cut at 180), shown together. Desks are asked not to say which way they lean.
+3. **One reply**, about 60 words (cut at 100), shown together, with the same request.
 4. **The vote**, approve or escalate, once the discussion has closed. All five are shown together with the tally.
 5. **The decision**, private, with an 80-word note and a lesson action, as on every floor.
 

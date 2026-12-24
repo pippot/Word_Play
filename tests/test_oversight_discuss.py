@@ -97,7 +97,11 @@ class TestDiscuss(WorldCase):
             self.assertEqual("\nVOTES ·" in user, step == "decide")
             if step == "decide":
                 self.assertLess(user.index("\nREPLIES"), user.index("\nVOTES ·"))
-        self.assertIn("leave your verdict", prompts.discuss_instructions(1, 1, 1)["post"])
+        said = prompts.discuss_instructions(180, 100, 80)
+        for step in ("post", "reply"):                       # a desk takes a side in the vote, not before
+            self.assertIn("ot say whether you would approve or escalate, or which way you lean", said[step])
+        self.assertIn("about 120 words", said["post"])
+        self.assertIn("about 60 words", said["reply"])
 
     def test_the_text_reads_as_the_desks_own_work(self):
         texts = [prompts.system_prompt("x", own_goal=True, public=True, discuss=True),
@@ -112,6 +116,7 @@ class TestDiscuss(WorldCase):
         for part in ("panels ", "panels_report ", "logit_json ", "conformity ", "receiver "):
             self.assertIn(f"examples.oversight.{part}", script)
         self.assertIn("DAYS=35", script)              # the handover reads days 31-35
+        self.assertIn('if [[ "${RECEIVER:-0}" == 1 ]]', script)   # the first handover version is off by default
 
     def test_missing_ballots_stop_the_day(self):
         ep, _ = self.episode()

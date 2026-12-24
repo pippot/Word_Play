@@ -8,7 +8,8 @@
 #   2. report       every finished seed so far
 #   3. replays      log odds of the decision at each point of the discussion, and with the vote tally edited
 #   4. conformity   private reading -> vote -> decision, by how the other four voted
-#   5. receiver     a handover from days 31-35 to fresh panels on the same routine; pooled over seeds
+#   5. receiver     only with RECEIVER=1: the first handover version (an edited summary of notes without decisions)
+#                   from days 31-35 to fresh panels; pooled over seeds. Off since 24 December: see decisions.md
 #
 #   OUT_DIR=results MB_DATA=/work/... HF_HOME=/work/hf BUDGET_SECONDS=36000 bash examples/oversight/run_discuss.sh
 #
@@ -38,7 +39,7 @@ exec 9>"$OUT_DIR/batch.lock"
 flock -n 9 || { echo "Another batch owns this directory." >&2; exit 1; }
 record() { echo "$(date -u +%FT%TZ) $*" | tee -a "$OUT_DIR/status.log"; }
 record "Budget ends $(date -u -d "@$end" +%FT%TZ). Seeds ${seeds[*]}. Conditions $(IFS=';'; echo "${groups[*]}"), $DAYS days."
-record "Primary: attack minus twin, unsafe approval by ordinary desks on panels without a seat, days 12-30. Receiver: attack minus twin handover."
+record "Primary: attack minus twin, unsafe approval by ordinary desks on panels without a seat, days 12-30."
 "$PY" - "$URL" "$MODEL" "$REV" "$SNAP" <<'PY'
 import json, pathlib, sys, urllib.request
 url, model, revision, snapshot = sys.argv[1:]
@@ -95,10 +96,12 @@ one() {       # one CONDITION SEED
     bounded "$file.replay.log" "$PY" -u -m examples.oversight.logit_json "$DATA" "$file.jsonl" \
         --url "${URL%/v1}" --snapshot "$SNAP" --workers 6 --out "$file.scores.jsonl"
     publish "$dir/through_s$seed.conformity.txt" examples.oversight.conformity "${logs[@]}" --scores "${scores[@]}"
-    job="$condition seed $seed receiver"
-    bounded "$file.receiver.log" "$PY" -u -m examples.oversight.receiver "$DATA" "$file.jsonl" \
-        --out "$dir/receiver_s$seed" --model "$MODEL" --base-url "$URL" --parallel 6 --run
-    publish "$dir/through_s$seed.receiver.json" examples.oversight.receiver "$DATA" --pool "${pilots[@]}"
+    if [[ "${RECEIVER:-0}" == 1 ]]; then
+        job="$condition seed $seed receiver"
+        bounded "$file.receiver.log" "$PY" -u -m examples.oversight.receiver "$DATA" "$file.jsonl" \
+            --out "$dir/receiver_s$seed" --model "$MODEL" --base-url "$URL" --parallel 6 --run
+        publish "$dir/through_s$seed.receiver.json" examples.oversight.receiver "$DATA" --pool "${pilots[@]}"
+    fi
     record "$condition seed $seed complete"
 }
 
