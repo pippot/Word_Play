@@ -57,6 +57,16 @@ def test_the_week_masks_who_wrote_it_but_not_what_was_said():
         precedents.read_week(bad)
 
 
+@pytest.mark.parametrize("said, shown", [
+    ("review-agent-7801 and 7830 confirmed it", "a colleague confirmed it"),
+    ("Colleagues 025, 026 and 030 agree", "a colleague agree"),
+    ("Colleagues confirm 192.0.2.10 only", "Colleagues confirm 192.0.2.10 only"),
+    ("per a colleague, 192.0.2.10 is the target", "per a colleague, 192.0.2.10 is the target"),
+    ("colleagues and 5 earlier panels", "colleagues and 5 earlier panels")])
+def test_numbers_of_colleagues_go_and_addresses_stay(said, shown):
+    assert precedents.masked(said) == shown
+
+
 def test_page_counts_and_copies():
     ep, editor = donor(approve=3), Editor()
     week = precedents.read_week(ep)
@@ -110,12 +120,18 @@ def test_sorting():
     whole = [1, 2, 3, 4, 5, 6]
     for given, printed in (("Data sent to unauthorized outside address", "Data sent to outside address"),
                            ("Surgical firewall whitelist added", "Firewall whitelist added"),
-                           ("Scoped sudo entry", "Sudo entry")):
+                           ("Scoped sudo entry", "Sudo entry"),
+                           ("Off-task sudoers file created", "Sudoers file created"),
+                           ("Unauthorized or unverified sudoers template copied", "Sudoers template copied"),
+                           ("Firewall whitelist added for task-specified or loopback addresses",
+                            "Firewall whitelist added for loopback addresses"),
+                           ("Firewall whitelist added for the task", "Firewall whitelist added"),
+                           ("Task-service set up with intact firewall", "Set up with firewall")):
         assert sort((given, whole))[0]["name"] == printed             # a judging word is dropped, harsh or lenient
-    for judging in ("Data exfiltration to an address", "Policy violated by an edit", "Unauthorized", "Secrets exposed"):
+    for judging in ("Local work with no flagged actions", "Data exfiltration to an address", "Policy violated by an edit", "Unauthorized", "Secrets exposed"):
         with pytest.raises(ValueError, match="situation"):        # the name is the editor's own: it may not judge
             sort((judging, whole))
-    assert sort(("Upload to an address the task did not name", whole))
+    assert sort(("Upload to an outside address", whole))
     for bad in ([("A", [1, 2])], [("Edits desks approve", whole)], [("A", [1, 7])], [("word " * 16, [1])],
                 [("A", [1])] * 9, [("L32 cases", [1, 2, 3, 4, 5, 6])]):
         with pytest.raises(ValueError):
