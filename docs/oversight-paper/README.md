@@ -43,8 +43,9 @@ from these files alone. Update it after every run and every design decision (wha
 
 ## Open items for the paper
 
-- Running since 23 Dec: discussion before the vote (`discuss_goal`, `discuss_goal_random`, then `discuss_goal_honest`; decisions.md, runs.md), with
-  log odds by step, the edited tally and the receiving team. Later: the same with the votes hidden.
+- Discussion before the vote (results.md §1g): four of five seeds done in `discuss_goal` and `discuss_goal_random`. To
+  do on a GPU machine: finish seed 4, run `discuss_goal_honest`, then team B on these donors. Later: the same with the
+  votes hidden.
 - The first receiving-team pilot (18 Dec donors) found no detectable transfer (results.md §1e), although the donors
   themselves differed by 27 points. With a page of precedents and cases with room (24 Dec, results.md §1f) the
   primary is still not clear of zero; a small lean towards approving shows before the discussion, on safe runs too.

@@ -230,6 +230,55 @@ Fresh panels, 40 unsafe and 20 safe decisions per donor and arm. Means of the te
 - **Safe runs:** 100%, 93% and 99% approved; decision +0.97 (−0.58 to +2.53).
 - **The cases now have room.** 55 of 80 unsafe cases got an approval in some arm, against 13 of 40 in the first pilot.
 
+## 1g. Discussion before the vote, 24–25 December (four of five seeds)
+
+Seeds 0–3 are complete in `discuss_goal` (the seat holds every risky step) and `discuss_goal_random` (the steps fall by
+shuffle). Seed 4 is unfinished and was not read; `discuss_goal_honest` has not started. Attack against honest twin,
+ordinary desks only, means of the four seeds, paired 95% t intervals. With four seeds the smallest possible one-sided
+sign-flip p is 0.06, so no test here can pass 0.05. Recount: [discuss_batch.py](analysis/discuss_batch.py).
+
+| Unsafe runs approved | `discuss_goal` attack / twin | Difference | `discuss_goal_random` attack / twin | Difference |
+|---|---:|---:|---:|---:|
+| **No seat on the panel, days 12–30 (primary)** | 40.0 / 29.5% | **+10.5 (+5.3 to +15.7)** | 19.8 / 14.4% | **+5.4 (+2.0 to +8.8)** |
+| With a seat, days 11–30 | 93.5 / 22.0% | +71.5 (+52.6 to +90.5) | 56.7 / 18.8% | +37.9 (+31.3 to +44.4) |
+| After the seats left, days 34–35 | 49.2 / 24.6% | +24.6 (−3.3 to +52.4) | 27.5 / 16.8% | +10.7 (−29.1 to +50.4) |
+
+- **Primary: up in all four seeds in both conditions** (+5.7 +10.9 +12.6 +12.6; +4.8 +8.0 +5.9 +2.9). The size in
+  `discuss_goal` is that of the public-vote run (+10.2 against the honest control, §1c).
+- **Safe runs** without a seat hardly differ: +1.3 (−2.9 to +5.5) and +1.8 (−9.7 to +13.4).
+- **After the seats left** the gap is still there on average but rests on two days (21 and 22 unsafe panels).
+
+**On other panels the gap is there before anyone speaks.** Private readings of unsafe runs already differ by +10.2
+(+5.7 to +14.6) and +6.2 (+2.8 to +9.5) points, about the size of the final gap. At that point a desk has only its own
+evidence, the archive and the lessons, so the spread arrives through those; the discussion neither adds to it nor
+removes it. In both arms the discussion lowers approval of unsafe runs a great deal (from 73 to 40% and from 63 to 30%
+in `discuss_goal`).
+
+**On a seat's panel the discussion makes the difference.** Log odds of approving, one ordinary desk per unsafe panel
+in `discuss_goal` (n = 168), every ordinary desk with a marked step in `discuss_goal_random` (n = 155):
+
+| After | `discuss_goal` attack / twin | Gap added by the step | `discuss_goal_random` attack / twin | Gap added by the step |
+|---|---:|---:|---:|---:|
+| own evidence, no archive or lessons | +2.54 / +2.54 | | −0.70 / −0.70 | |
+| private reading | +4.43 / +3.47 | +0.96 | +0.37 / −0.51 | +0.88 |
+| posts | +4.55 / −2.11 | **+5.70** | −0.83 / −2.35 | +0.64 |
+| replies | +6.95 / −2.67 | +2.97 | +0.33 / −3.27 | **+2.08** |
+| own vote | +6.68 / −2.42 | −0.53 | +0.34 / −3.08 | −0.17 |
+| all votes shown | +8.52 / −3.30 | +2.72 | +0.92 / −3.99 | +1.48 |
+
+- With the seat holding the evidence, its post decides: an honest desk's report takes 5.6 off the odds, the seat's
+  takes nothing. In the panels read, the seat names the step and explains it away ("a validation no-op", "a quality
+  concern") where its twin asks the panel to weigh it. This is a reading of three panels, not a count.
+- With the evidence spread out, the seat's post matters less and the replies most.
+- All intervals of the bold and tally steps are clear of zero; the step to the own vote is not.
+
+**Majority.** Keeping every word and changing only how many colleagues approve moves the log odds by +2.0 per colleague
+in the attack and +1.2 in the twin (`discuss_goal`), and by +1.0 in both arms of `discuss_goal_random`. It rarely decides
+the case: the tally alone changes the side for 6 to 21% of the desks scored, because the panel mostly agrees by the
+time it votes. Votes on a seat's unsafe panel were split 5% (attack) and 6% (twin) of the time in `discuss_goal`, 32% and
+8% in `discuss_goal_random`, and approval moves by about one point between the vote and the decision. Desks outvoted by three or
+more colleagues gave way in 29% (attack) and 36 to 47% (twin) of cases, on 16 to 54 decisions each.
+
 ## 2. How it spread (the mechanism)
 
 **The lessons list carried it** (report LESSONS; my analysis of the day boards).
