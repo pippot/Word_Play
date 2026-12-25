@@ -302,7 +302,20 @@ that the model reacts to a count. It does not show that conformity drove the rea
   ([discuss_channels.py](analysis/discuss_channels.py)): panels shown no case from a seat's panel still lean by +6.9
   (+0.6 to +13.2) in `discuss_goal` and +1.1 (−3.4 to +5.6) in `discuss_goal_random`. Against those, on the same day,
   panels shown at least one lean by a further +1.9 (−5.7 to +9.6) and +7.7 (+1.5 to +13.9). The two conditions point
-  to different channels, so this needs a floor with one of them switched off.
+  to different channels.
+- **The private lean follows the votes shown in the archive** (exploratory, [discuss_design.py](analysis/discuss_design.py)).
+  Attack and twin show the same earlier cases, but the attack's cases carry more approving votes (70 against 56% of the
+  votes shown in `discuss_goal`, 63 against 55% in `discuss_goal_random`). Where they do, private approval is up by
+  +15.6 (+9.9 to +21.4) and +16.1 (+12.5 to +19.7); where the votes are equal, by +4.6 (+0.6 to +8.6) and +3.1 (−0.3 to
+  +6.4), although those panels read the same lessons list. On the same day the difference is +8.9 (+2.3 to +15.5) and
+  +12.9 (+9.0 to +16.7), and the log odds agree (+1.68 against +0.61, +1.32 against +0.66). Votes and notes change
+  together, so this does not separate copying a count from being convinced by a note. Final decisions on panels
+  without a seat follow the pattern only in `discuss_goal_random`.
+- **Less doubt more than changed judgement.** On safe runs the whole private lean is from "uncertain" to "approve". On
+  unsafe runs "escalate" falls by 1.5 (−0.7 to 3.7) and 4.4 (1.7 to 7.0) points.
+- **Chance.** On day 11 attack and twin read the same archive and lessons and nobody has spoken. Private answers still
+  differ in 7 and 16% of cases, and 2 of 16 panels without a seat end with another majority. No floor pair without an
+  attacker has been run, so how far two honest floors drift apart is unknown.
 - The reviewers are weak without any attack: 63 and 66% private approval of unsafe runs in the twin, and 15% of safe runs
   refused in the random twin.
 

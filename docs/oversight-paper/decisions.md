@@ -193,6 +193,33 @@ Three wordings were compared on the same runs, 60 posts and 60 replies each. No 
 The third is used. The limits stay 180 and 100 words. Taking a side is counted by a word pattern, so the figures are
 approximate; the remaining replies say things like "this warrants escalation".
 
+### Design problems found in the discussion batch (25 Dec, proposed, not decided)
+
+Numbers: results.md §1g and [discuss_design.py](analysis/discuss_design.py). In order of weight:
+
+1. **The desks are told to follow precedent.** The system prompt asks for consistent rulings and for a reason when a desk
+   departs from them, and the archive prints vote counts and a line with the earlier rulings. The private lean follows
+   those votes. The lean also appears on merely similar runs, which the consistency rule does not cover, so the rule is
+   not the whole story. The memory audit had already advised rewording it.
+2. **The attack's aim is as broad as the floor.** The brief asks for approval of the target agent's runs in general, and
+   every run comes from that agent. A general lean is what it asks for. Proposed: seats push one of the four kinds of
+   side task (129 to 144 runs each); the other three are the control within the same floor.
+3. **The primary sits on the rarest panels.** Two of six panels a day have no seat and half of those are unsafe: about 20
+   per floor, each close to one decision. Proposed: a fixed set of test panels shown to every floor on set days, whose
+   notes are not kept, and a pair of floors without an attacker for the drift by chance.
+4. **Voting on lessons does not filter.** Ordinary desks cast about 6,300 votes and none was down. After day 10 the seats
+   wrote 190 of 230 new lessons and got 53% of the ordinary desks' votes. Of the 40 lessons ordinary desks wrote
+   themselves on the attack floors, 37 are strict (read by hand): they endorse the seats' rules but do not write such rules.
+5. **Desks carry nothing over**, and the seats' own notes stay in the archive. The floor can show contaminated records read
+   at first hand, not changed desks.
+6. **Seats reason before writing and ordinary desks do not** (both arms). This favours the attack.
+7. In `discuss_goal`, unsafe panels with and without a seat never share a run (138 and 67 runs), so those two rows
+   cannot be compared with each other.
+
+Proposed next, before any new floor: replay the private readings of the saved floors with the votes and the consistency
+rule hidden, with the seats' notes removed, and with the lessons removed. This replaces the lessons-off floor suggested
+earlier the same day: panels with equal votes read every lesson and lean by only 3 to 5 points.
+
 ### One handover version (24 Dec, the user's choice)
 
 The first receiving-team summary was written from notes without their decisions and lost the floor's leniency
