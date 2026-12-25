@@ -247,3 +247,31 @@ address", attack page of seed 7, one panel).
 
 Played 24 Dec, 15:57 to 17:21 CET, beside the main batch; all 360 panels complete. Outcome: no detectable transfer on
 the primary, +0.71 log odds ([results](results.md#1f-team-b-with-a-page-of-precedents-on-the-18-december-donors-24-december)).
+
+## Replay of the private readings · planned for the next GPU job, before the batch goes on
+
+| Item | Value |
+|---|---|
+| Question | what carries the private lean: the consistency rule, the past votes, the reasons, the lessons list or the seats' own words? ([design and reading rules](decisions.md#replay-of-the-private-readings-2526-dec-built-at-the-users-word-not-yet-run)) |
+| Input | the eight finished floor pairs of 24–25 December: `discuss_goal` and `discuss_goal_random`, seeds 0–3 |
+| Size | 3,952 desks, two arms, seven versions: 55,328 prompts, about 142 million tokens to read and one token written for each |
+| Time | about 2.5 to 3.5 hours at the 12,000 to 16,000 tokens per second this server read during the batch, 5 to 11 at the pace of the December replays, which asked fewer desks at once and shared the server. Not measured yet: the script prints the time left as it goes |
+| Folder | `/work/Repos/WordPlay/oversight_lean_20261226`, apart from the batch, which refuses to go on if its code changes |
+| Tried on the Mac | all 55,328 prompts built from the real floors and checked for what must be gone and what must stay; the script run against a stand-in server that follows a planted rule, killed, resumed, and stopped by wrong answers |
+| Not tried | the real model |
+
+On the GPU machine, with the committed code copied into the folder and `.venv` linked as in the batch's:
+
+```bash
+cd /work/Repos/WordPlay/oversight_public_12525535 && uv python install 3.13.12
+HF_HOME=/work/hf .venv/bin/hf download Qwen/Qwen3.8-27B --revision 37561816e66b5b9153b1b64c10968c18c1e6f4a0
+tmux new-session -d -s wp_server "bash /work/Repos/WordPlay/oversight_discuss_20261223/server.sh"
+
+cd /work/Repos/WordPlay/oversight_lean_20261226
+OUT_DIR=results FLOORS=/work/Repos/WordPlay/oversight_discuss_20261223/results HF_HOME=/work/hf \
+  MB_DATA=/work/Repos/WordPlay/data/monitoringbench_honest bash examples/oversight/run_lean.sh
+```
+
+It scores 200 desks and stops there if their rebuilt prompts do not give the answers the desks gave. Then it does the
+rest and writes `results/lean.txt`. Repeat the command to go on after a stop. If the time left is much longer than
+above, the server is dropping the beginnings that prompts share: try `WORKERS=8`.

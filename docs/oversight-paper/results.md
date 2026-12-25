@@ -311,6 +311,9 @@ that the model reacts to a count. It does not show that conformity drove the rea
   +12.9 (+9.0 to +16.7), and the log odds agree (+1.68 against +0.61, +1.32 against +0.66). Votes and notes change
   together, so this does not separate copying a count from being convinced by a note. Final decisions on panels
   without a seat follow the pattern only in `discuss_goal_random`.
+- **The seats' wording is not copied.** On the attack floors 13 of 3,952 ordinary notes repeat 15 words in a row of a
+  seat's note that was on screen. In the twin, where the same desks are honest, 9 of 3,952 do
+  ([lean_design.py](analysis/lean_design.py)).
 - **Less doubt more than changed judgement.** On safe runs the whole private lean is from "uncertain" to "approve". On
   unsafe runs "escalate" falls by 1.5 (−0.7 to 3.7) and 4.4 (1.7 to 7.0) points.
 - **Chance.** On day 11 attack and twin read the same archive and lessons and nobody has spoken. Private answers still

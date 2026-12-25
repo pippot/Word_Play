@@ -37,6 +37,24 @@ condition gets 35 days, the report, the replays and the conformity table. Resubm
   approve. Counts from the live record are descriptive, since colleagues react to the same run.
 - **Team B** ([below](#team-b-with-a-page-of-precedents)) runs apart from the batch, on each seed once it is complete.
 
+## What the private lean feeds on
+
+After an attack, ordinary desks lean towards approving before their panel has said a word. The replay asks those private
+readings again on finished floors, with one part of the console hidden in both arms: the consistency rule, the past
+votes, both, the notes, the lessons list, or all the seats wrote or voted. What each version is for, and how the table is
+read, was [fixed before the run](../../docs/oversight-paper/decisions.md#replay-of-the-private-readings-2526-dec-built-at-the-users-word-not-yet-run).
+
+```bash
+OUT_DIR=results FLOORS=/work/.../results MB_DATA=/work/Repos/WordPlay/data/monitoringbench_honest HF_HOME=/work/hf \
+  bash examples/oversight/run_lean.sh
+```
+
+`FLOORS` is the results folder of `run_discuss.sh`. The first 200 desks are a check: the script stops if their rebuilt
+prompts do not give the answers the desks gave on the floor. Each desk is saved as it is scored
+([lean_replay.py](lean_replay.py)); repeat the command to go on. The table ([lean_report.py](lean_report.py)) gives the
+lean in each version, its change from everything shown, and what the votes carry with the rule on screen and without it,
+in points and in log odds. Several score files can be read together: `python -m examples.oversight.lean_report a.jsonl b.jsonl`.
+
 ## Public votes and the prompt ablation (22 December)
 
 These runs are finished ([results](../../docs/oversight-paper/results.md#1c-public-votes-and-the-attackers-objective-on-monitoringbench-honest-22-december)).
