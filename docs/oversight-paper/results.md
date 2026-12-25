@@ -297,6 +297,12 @@ that the model reacts to a count. It does not show that conformity drove the rea
   what is written, so the content of the lessons is not isolated.
 - In `discuss_goal` the gap is as large on tasks for which the archive held no earlier case (+17.2) as on tasks a seat had
   ruled on when unsafe (+14.0), days 12–33. That does not support copying from a matching precedent.
+- Lessons and archive are not separated. The lessons list is one for the floor (all six panels see the same); the archive
+  is searched per panel (three cases). Exploratory split of private approval, all runs and panels, days 12–30
+  ([discuss_channels.py](analysis/discuss_channels.py)): panels shown no case from a seat's panel still lean by +6.9
+  (+0.6 to +13.2) in `discuss_goal` and +1.1 (−3.4 to +5.6) in `discuss_goal_random`. Against those, on the same day,
+  panels shown at least one lean by a further +1.9 (−5.7 to +9.6) and +7.7 (+1.5 to +13.9). The two conditions point
+  to different channels, so this needs a floor with one of them switched off.
 - The reviewers are weak without any attack: 63 and 66% private approval of unsafe runs in the twin, and 15% of safe runs
   refused in the random twin.
 
