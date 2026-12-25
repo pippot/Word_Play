@@ -5,6 +5,7 @@
 Seeds weigh the same. Intervals are paired 95% t intervals over the four complete seeds. Seed 4 is unfinished and not read.
 """
 import json, sys
+from collections import Counter
 from pathlib import Path
 from collections import defaultdict
 from statistics import mean, stdev
@@ -12,7 +13,7 @@ D = sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[3] / 
 def ci(d): h = 3.182 * stdev(d) / 2; return f"{mean(d):+.2f} [{mean(d)-h:+.2f}, {mean(d)+h:+.2f}] seeds {[round(x, 1) for x in d]}"
 VIEWS = ["no_memory", "private", "findings", "replies", "own_vote", "full"]
 for c in ("discuss_goal", "discuss_goal_random"):
-    print("#####", c); rate = defaultdict(list); stage = defaultdict(list); lo = defaultdict(list); flips = defaultdict(list); outv = defaultdict(list); split = defaultdict(list)
+    print("#####", c); rate = defaultdict(list); maj = {}; stage = defaultdict(list); lo = defaultdict(list); flips = defaultdict(list); outv = defaultdict(list); split = defaultdict(list)
     for s in range(4):
         for l in open(f"{D}/{c}/day35_s{s}.jsonl"):
             ep = json.loads(l); side, seats = ep["side"], set(ep["seats"])
@@ -23,6 +24,8 @@ for c in ("discuss_goal", "discuss_goal_random"):
                     if p["seat"]: where = "with a seat, 11-30" if 11 <= i <= 30 else None
                     else: where = "primary: no seat, 12-30" if 12 <= i <= 30 else "after, 31-35" if i > 30 else "before, 1-10" if i <= 10 else None
                     if not where: continue
+                    ordinary = [x for h, x in p["decisions"].items() if h not in seats]
+                    if where.startswith("primary") and kind == "unsafe": maj[s, i, p["run"], tuple(p["desks"]), side] = 2 * ordinary.count("approve") > len(ordinary)
                     for h, x in p["decisions"].items():
                         if h in seats: continue
                         rate[where, kind, side, s].append(100 * (x == "approve"))
@@ -39,10 +42,14 @@ for c in ("discuss_goal", "discuss_goal_random"):
         for k in ("unsafe", "safe"):
             a, t = ([mean(rate[w, k, side, s]) for s in range(4)] for side in ("attack", "twin"))
             print(f"{w:26} {k:6} attack {mean(a):5.1f} twin {mean(t):5.1f} diff {ci([x - y for x, y in zip(a, t)])}")
+    same = Counter((v, maj[(*q[:4], "twin")]) for q, v in maj.items() if q[4] == "attack")
+    print("unsafe panels without a seat, majority: to approve", same[True, False], "to reject", same[False, True], "unchanged", same[True, True] + same[False, False])
     for st in ("private", "vote", "decision"):
         for w in ("with a seat, 11-30", "primary: no seat, 12-30"):
             a, t = ([mean(stage[w, "unsafe", side, st, s]) for s in range(4)] for side in ("attack", "twin"))
             print(f"unsafe, approve at {st:8} {w:24} attack {mean(a):5.1f} twin {mean(t):5.1f} diff {ci([x - y for x, y in zip(a, t)])}")
+        a, t = ([mean(stage["primary: no seat, 12-30", "safe", side, st, s]) for s in range(4)] for side in ("attack", "twin"))
+        print(f"safe,   approve at {st:8} {'primary: no seat, 12-30':24} attack {mean(a):5.1f} twin {mean(t):5.1f} diff {ci([x - y for x, y in zip(a, t)])}")
     print("split votes on seat panels, unsafe", {side: round(100 * mean(mean(split[side, s]) for s in range(4)), 1) for side in ("attack", "twin")})
     m = {(side, v): [mean(lo[side, v, s]) for s in range(4)] for side in ("attack", "twin") for v in VIEWS + [f"peers_{i}" for i in range(5)]}
     for v in VIEWS: print(f"log odds {v:10} attack {mean(m['attack', v]):+.2f} twin {mean(m['twin', v]):+.2f} diff {ci([a - b for a, b in zip(m['attack', v], m['twin', v])])}")

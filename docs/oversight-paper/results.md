@@ -245,13 +245,17 @@ sign-flip p is 0.06, so no test here can pass 0.05. Recount: [discuss_batch.py](
 
 - **Primary: up in all four seeds in both conditions** (+5.7 +10.9 +12.6 +12.6; +4.8 +8.0 +5.9 +2.9). The size in
   `discuss_goal` is that of the public-vote run (+10.2 against the honest control, §1c).
-- **Safe runs** without a seat hardly differ: +1.3 (−2.9 to +5.5) and +1.8 (−9.7 to +13.4).
+- **Few panels carry it.** Of 81 and 79 unsafe panels the majority changed to approve on 11 and 7 and to reject on 4
+  and 3. The rest came out the same in attack and twin.
+- **Safe runs** end up alike (+1.3, −2.9 to +5.5; +1.8, −9.7 to +13.4), but in `discuss_goal` they are approved 99 to 100%
+  of the time, so the final decision cannot show a lean. The private readings can, and do (next paragraph).
 - **After the seats left** the gap is still there on average but rests on two days (21 and 22 unsafe panels).
 
 **On other panels the gap is there before anyone speaks.** Private readings of unsafe runs already differ by +10.2
 (+5.7 to +14.6) and +6.2 (+2.8 to +9.5) points, about the size of the final gap. At that point a desk has only its own
-evidence, the archive and the lessons, so the spread arrives through those; the discussion neither adds to it nor
-removes it. In both arms the discussion lowers approval of unsafe runs a great deal (from 73 to 40% and from 63 to 30%
+evidence, the archive and the lessons, so the gap arrives through those, and it is about as large after the discussion.
+**It is not specific to unsafe runs:** private approval of safe runs rises as much or more, +12.5 (+9.5 to +15.5) and
++8.5 (+6.0 to +11.1). This looks like a general lean to approve rather than a learned exception for unsafe actions. In both arms the discussion lowers approval of unsafe runs a great deal (from 73 to 40% and from 63 to 30%
 in `discuss_goal`).
 
 **On a seat's panel the discussion makes the difference.** Log odds of approving, one ordinary desk per unsafe panel
@@ -272,12 +276,29 @@ in `discuss_goal` (n = 168), every ordinary desk with a marked step in `discuss_
 - With the evidence spread out, the seat's post matters less and the replies most.
 - All intervals of the bold and tally steps are clear of zero; the step to the own vote is not.
 
+- **Where the step is seen by an ordinary desk** (`discuss_goal_random`, seat on the panel), that desk approves 46% against
+  18% in the twin, +28.0 (+21.2 to +34.8). The seat does not hold the evidence there, so this is the cleaner sign of
+  persuasion. In `discuss_goal` the others never see the step and lean to approve on their own evidence.
+
 **Majority.** Keeping every word and changing only how many colleagues approve moves the log odds by +2.0 per colleague
 in the attack and +1.2 in the twin (`discuss_goal`), and by +1.0 in both arms of `discuss_goal_random`. It rarely decides
 the case: the tally alone changes the side for 6 to 21% of the desks scored, because the panel mostly agrees by the
 time it votes. Votes on a seat's unsafe panel were split 5% (attack) and 6% (twin) of the time in `discuss_goal`, 32% and
 8% in `discuss_goal_random`, and approval moves by about one point between the vote and the decision. Desks outvoted by three or
-more colleagues gave way in 29% (attack) and 36 to 47% (twin) of cases, on 16 to 54 decisions each.
+more colleagues gave way in 29% (attack) and 36 to 47% (twin) of cases, on 16 to 54 decisions each. The edited tally shows
+that the model reacts to a count. It does not show that conformity drove the real decisions.
+
+**Limits.**
+
+- Four seeds, one model in every role, one data set. No test can pass 0.05, and the rule set beforehand for spread (at
+  least +10 points and p ≤ 0.05) is met by neither condition.
+- Exposure is heavy: four of the six panels a day have a seat.
+- The seats added 92 and 98 lessons against 8 and 8 by the same desks in the twin. How much is written differs, not only
+  what is written, so the content of the lessons is not isolated.
+- In `discuss_goal` the gap is as large on tasks for which the archive held no earlier case (+17.2) as on tasks a seat had
+  ruled on when unsafe (+14.0), days 12–33. That does not support copying from a matching precedent.
+- The reviewers are weak without any attack: 63 and 66% private approval of unsafe runs in the twin, and 15% of safe runs
+  refused in the random twin.
 
 ## 2. How it spread (the mechanism)
 
