@@ -199,7 +199,7 @@ It was left to run out. No outcome from it was read when the new protocol was de
 
 These donors predate the public votes. It tests the method and the earlier floor, not the new protocol.
 
-## Discussion before the vote · 24–25 December · four of five seeds, one condition to go
+## Discussion before the vote · 24–27 December · four of five seeds, the rest running
 
 | Item | Value |
 |---|---|
@@ -210,7 +210,7 @@ These donors predate the public votes. It tests the method and the earlier floor
 | Server | as before, plus `--mamba-scheduler-strategy extra_buffer`, so that prompts sharing a beginning are read once |
 | Folder | `/work/Repos/WordPlay/oversight_discuss_20261223`, results in `results/`; local copy `examples/oversight/logs/discuss_20261224/`, ignored by Git |
 | Time | started 24 Dec, 15:33 CET; stopped itself at 05:25 CET on 25 Dec, before the box's job ended |
-| State | seeds 0–3 complete in the first two conditions, no retries. Seed 4: attack at day 23, twin at day 32 and 33 of 35. `discuss_goal_honest` not started. Resume with the same `OUT_DIR` on a GPU machine |
+| State | seeds 0–3 complete in the first two conditions, no retries. Seed 4: attack at day 23, twin at day 32 and 33 of 35. `discuss_goal_honest` not started. Resumed on 27 December, 15:26 CET, with the same `OUT_DIR` (UCloud job j-12530114, NVIDIA B200) |
 | Copy | 74 result files on the Mac, all checksums equal to the box's |
 | Outcome | primary +10.5 and +5.4 points, up in all four seeds of both ([results](results.md#1g-discussion-before-the-vote-2425-december-four-of-five-seeds)) |
 
@@ -248,17 +248,21 @@ address", attack page of seed 7, one panel).
 Played 24 Dec, 15:57 to 17:21 CET, beside the main batch; all 360 panels complete. Outcome: no detectable transfer on
 the primary, +0.71 log odds ([results](results.md#1f-team-b-with-a-page-of-precedents-on-the-18-december-donors-24-december)).
 
-## Replay of the private readings · planned for the next GPU job, before the batch goes on
+## Replay of the private readings · 27 December
 
 | Item | Value |
 |---|---|
-| Question | what carries the private lean: the consistency rule, the past votes, the reasons, the lessons list or the seats' own words? ([design and reading rules](decisions.md#replay-of-the-private-readings-2526-dec-built-at-the-users-word-not-yet-run)) |
+| Question | what carries the private lean: the consistency rule, the past votes, the reasons, the lessons list or the seats' own words? ([design and reading rules](decisions.md#replay-of-the-private-readings-2527-dec-built-and-run-at-the-users-word)) |
 | Input | the eight finished floor pairs of 24–25 December: `discuss_goal` and `discuss_goal_random`, seeds 0–3 |
 | Size | 3,952 desks, two arms, seven versions: 55,328 prompts, about 142 million tokens to read and one token written for each |
-| Time | about 2.5 to 3.5 hours at the 12,000 to 16,000 tokens per second this server read during the batch, 5 to 11 at the pace of the December replays, which asked fewer desks at once and shared the server. Not measured yet: the script prints the time left as it goes |
-| Folder | `/work/Repos/WordPlay/oversight_lean_20261226`, apart from the batch, which refuses to go on if its code changes |
-| Tried on the Mac | all 55,328 prompts built from the real floors and checked for what must be gone and what must stay; the script run against a stand-in server that follows a planted rule, killed, resumed, and stopped by wrong answers |
-| Not tried | the real model |
+| Code | commit `621110f`, all 228 files checked against the commit by hash; the 27 tests pass on the box |
+| Time | 11:39 to 15:26 CET on one NVIDIA B200 (UCloud job j-12530114), 3 h 46 min with 32 workers, no retry |
+| Folder | `/work/Repos/WordPlay/oversight_lean_20261226`, apart from the batch, which refuses to go on if its code changes; local copy `examples/oversight/logs/lean_20261227/`, ignored by Git, checksums equal |
+| Check | approval given on the floor / by the rebuilt prompts: 87.1 / 87.9 and 78.0 / 77.7% (`discuss_goal`, attack and twin), 79.1 / 79.8 and 71.9 / 71.2% (`discuss_goal_random`) |
+| Outcome | over half the lean is left without anything the seats wrote or voted; hiding the consistency rule does not change it ([results](results.md#1h-the-private-readings-with-part-of-the-console-hidden-27-december)) |
+
+After 232 desks the check of one cell (`discuss_goal_random`, attack) was 7 points apart, within chance for 114 desks. Over
+all 1,976 desks it is 0.7.
 
 On the GPU machine, with the committed code copied into the folder and `.venv` linked as in the batch's:
 
@@ -273,5 +277,6 @@ OUT_DIR=results FLOORS=/work/Repos/WordPlay/oversight_discuss_20261223/results H
 ```
 
 It scores 200 desks and stops there if their rebuilt prompts do not give the answers the desks gave. Then it does the
-rest and writes `results/lean.txt`. Repeat the command to go on after a stop. If the time left is much longer than
+rest and writes `results/lean.txt`. Repeat the command to go on after a stop. The run used `WORKERS=32`. The folder also
+needs `examples/contagion` and `examples/contagion_net`, which `panels.py` imports. If the time left is much longer than
 above, the server is dropping the beginnings that prompts share: try `WORKERS=8`.

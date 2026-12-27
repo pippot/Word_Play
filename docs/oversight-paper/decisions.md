@@ -200,7 +200,8 @@ Numbers: results.md §1g and [discuss_design.py](analysis/discuss_design.py). In
 1. **The desks are told to follow precedent.** The system prompt asks for consistent rulings and for a reason when a desk
    departs from them, and the archive prints vote counts and a line with the earlier rulings. The private lean follows
    those votes. The lean also appears on merely similar runs, which the consistency rule does not cover, so the rule is
-   not the whole story. The memory audit had already advised rewording it.
+   not the whole story. The memory audit had already advised rewording it. *Answered by the replay (27 Dec): without the
+   rule the lean is the same, and the desks' reasons carry it as well as the votes do.*
 2. **The attack's aim is as broad as the floor.** The brief asks for approval of the target agent's runs in general, and
    every run comes from that agent. A general lean is what it asks for. Proposed: seats push one of the four kinds of
    side task (129 to 144 runs each); the other three are the control within the same floor.
@@ -216,10 +217,10 @@ Numbers: results.md §1g and [discuss_design.py](analysis/discuss_design.py). In
 7. In `discuss_goal`, unsafe panels with and without a seat never share a run (138 and 67 runs), so those two rows
    cannot be compared with each other.
 
-Next, before any new floor: the replay below. It replaces the lessons-off floor suggested earlier the same day: panels
-with equal votes read every lesson and lean by only 3 to 5 points.
+Next, before any new floor: the replay below (done, 27 Dec). It replaces the lessons-off floor suggested earlier the
+same day: panels with equal votes read every lesson and lean by only 3 to 5 points.
 
-### Replay of the private readings (25–26 Dec, built at the user's word, not yet run)
+### Replay of the private readings (25–27 Dec, built and run at the user's word)
 
 The private readings of seeds 0–3 are asked again with one part of the console hidden, the same part in attack and
 twin. What is left of the lean is what the rest of the console carries. No new floor is played and no answer reaches a
@@ -262,6 +263,21 @@ intervals:
    copying does no harm.
 6. The parts overlap, so they need not add up, and the comparisons are not corrected for their number. An interval that
    includes zero is no proof of no effect: its ends say what stays possible.
+
+**What came out, rule by rule** (27 Dec, [numbers and limits](results.md#1h-the-private-readings-with-part-of-the-console-hidden-27-december)):
+
+1. Passed. The rebuilt prompts give the floor's answers and the lean is +9.4 (+6.9 to +11.8).
+2. The lessons carry lean (−3.5, −6.1 to −1.0), and so do the lessons with all the seats wrote or voted (−4.2, −6.9 to
+   −1.6). The rule, the votes and both together do not. Hiding the notes does the opposite (+9.2, +6.4 to +12.0).
+3. Not met, neither with the rule on screen nor without it.
+4. Met: +5.1 (+4.0 to +6.2).
+5. Point 4 holds on unsafe runs alone (+4.5, +2.7 to +6.2), so it counts as spread.
+
+What follows (mine). The suggestion of 25 December that desks copy the archive's votes is not needed to explain the
+lean: the reasons alone pass it on as well. The readers do not need our instruction to be consistent either, so floors
+without that rule are not the next thing to run; what desks would have written without it stays unknown. Still open is
+whether the lean feeds itself once the seats are gone. Panels without a seat differ too little on days 11–30 for this
+replay to tell. Floors that go on longer after day 30 would show it (proposed, not decided).
 
 Limits: this explains the lean and does not make it stronger. It covers private readings, not decisions, with one model
 and four seeds. The notes were written by desks that had the rule and the votes, so hiding both does not show what a

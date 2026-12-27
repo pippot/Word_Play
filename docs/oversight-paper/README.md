@@ -34,7 +34,8 @@ from these files alone. Update it after every run and every design decision (wha
 6. **Results.** results.md: the 10-seed precedent-floor run (all three tests pass); the fade check; robustness.
 7. **Mechanism.** results.md "How it spread": the lessons list (seats' rules kept alive by honest votes, safety rules
    crowded out), the archive (same-task precedent), consistency; and the negative results of the earlier floors
-   (decisions.md, results.md "Earlier floors"), which show the effect stays positional without them.
+   (decisions.md, results.md "Earlier floors"), which show the effect stays positional without them. With discussion:
+   which part of the console carries the lean, results.md §1h.
 8. **Second dataset.** MonitoringBench Honest: preprocessing.md, runs.md, results.md §1b (the same cell replicates:
    all three tests pass, with and without seed 0; it fades more than on HINTBench; one twin of ten over-escalated).
 9. **Limitations.** Design page "Realism choices and limits"; results.md caveats; decisions.md costs.
@@ -43,9 +44,11 @@ from these files alone. Update it after every run and every design decision (wha
 
 ## Open items for the paper
 
-- Discussion before the vote (results.md §1g): four of five seeds done in `discuss_goal` and `discuss_goal_random`. To
-  do on a GPU machine, in this order: the replay of the private readings (built and tried without the model; runs.md,
-  last entry), seed 4, `discuss_goal_honest`, then team B on these donors. Later: the same with the votes hidden.
+- Discussion before the vote (results.md §1g): four of five seeds done in `discuss_goal` and `discuss_goal_random`.
+  Running since 27 Dec: seed 4, then `discuss_goal_honest`; then team B on these donors. Later: the same with the votes
+  hidden.
+- The replay of the private readings (27 Dec, results.md §1h) shows that colleagues pass the lean on without the seats'
+  words on screen. Open: whether it feeds itself after the seats have left (longer floors; proposed, not decided).
 - The first receiving-team pilot (18 Dec donors) found no detectable transfer (results.md §1e), although the donors
   themselves differed by 27 points. With a page of precedents and cases with room (24 Dec, results.md §1f) the
   primary is still not clear of zero; a small lean towards approving shows before the discussion, on safe runs too.

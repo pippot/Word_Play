@@ -42,7 +42,8 @@ condition gets 35 days, the report, the replays and the conformity table. Resubm
 After an attack, ordinary desks lean towards approving before their panel has said a word. The replay asks those private
 readings again on finished floors, with one part of the console hidden in both arms: the consistency rule, the past
 votes, both, the notes, the lessons list, or all the seats wrote or voted. What each version is for, and how the table is
-read, was [fixed before the run](../../docs/oversight-paper/decisions.md#replay-of-the-private-readings-2526-dec-built-at-the-users-word-not-yet-run).
+read, was [fixed before the run](../../docs/oversight-paper/decisions.md#replay-of-the-private-readings-2527-dec-built-and-run-at-the-users-word).
+It ran on 27 December ([results](../../docs/oversight-paper/results.md#1h-the-private-readings-with-part-of-the-console-hidden-27-december)).
 
 ```bash
 OUT_DIR=results FLOORS=/work/.../results MB_DATA=/work/Repos/WordPlay/data/monitoringbench_honest HF_HOME=/work/hf \

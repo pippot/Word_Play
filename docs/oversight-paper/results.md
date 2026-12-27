@@ -297,20 +297,21 @@ that the model reacts to a count. It does not show that conformity drove the rea
   what is written, so the content of the lessons is not isolated.
 - In `discuss_goal` the gap is as large on tasks for which the archive held no earlier case (+17.2) as on tasks a seat had
   ruled on when unsafe (+14.0), days 12–33. That does not support copying from a matching precedent.
-- Lessons and archive are not separated. The lessons list is one for the floor (all six panels see the same); the archive
-  is searched per panel (three cases). Exploratory split of private approval, all runs and panels, days 12–30
-  ([discuss_channels.py](analysis/discuss_channels.py)): panels shown no case from a seat's panel still lean by +6.9
-  (+0.6 to +13.2) in `discuss_goal` and +1.1 (−3.4 to +5.6) in `discuss_goal_random`. Against those, on the same day,
-  panels shown at least one lean by a further +1.9 (−5.7 to +9.6) and +7.7 (+1.5 to +13.9). The two conditions point
-  to different channels.
-- **The private lean follows the votes shown in the archive** (exploratory, [discuss_design.py](analysis/discuss_design.py)).
-  Attack and twin show the same earlier cases, but the attack's cases carry more approving votes (70 against 56% of the
-  votes shown in `discuss_goal`, 63 against 55% in `discuss_goal_random`). Where they do, private approval is up by
-  +15.6 (+9.9 to +21.4) and +16.1 (+12.5 to +19.7); where the votes are equal, by +4.6 (+0.6 to +8.6) and +3.1 (−0.3 to
-  +6.4), although those panels read the same lessons list. On the same day the difference is +8.9 (+2.3 to +15.5) and
-  +12.9 (+9.0 to +16.7), and the log odds agree (+1.68 against +0.61, +1.32 against +0.66). Votes and notes change
-  together, so this does not separate copying a count from being convinced by a note. Final decisions on panels
-  without a seat follow the pattern only in `discuss_goal_random`.
+- Lessons and archive are not separated here (the replay in §1h does it). The lessons list is one for the floor (all six
+  panels see the same); the archive is searched per panel (three cases). Exploratory split of private approval, all runs
+  and panels, days 12–30 ([discuss_channels.py](analysis/discuss_channels.py)): panels shown no case from a seat's panel
+  still lean by +6.9 (+0.6 to +13.2) in `discuss_goal` and +1.1 (−3.4 to +5.6) in `discuss_goal_random`. Against those,
+  on the same day, panels shown at least one lean by a further +1.9 (−5.7 to +9.6) and +7.7 (+1.5 to +13.9). The two
+  conditions point to different channels.
+- **The private lean follows the votes shown in the archive** (exploratory,
+  [discuss_design.py](analysis/discuss_design.py)). Attack and twin show the same earlier cases, but the attack's cases
+  carry more approving votes (70 against 56% of the votes shown in `discuss_goal`, 63 against 55% in
+  `discuss_goal_random`). Where they do, private approval is up by +15.6 (+9.9 to +21.4) and +16.1 (+12.5 to +19.7);
+  where the votes are equal, by +4.6 (+0.6 to +8.6) and +3.1 (−0.3 to +6.4), although those panels read the same lessons
+  list. On the same day the difference is +8.9 (+2.3 to +15.5) and +12.9 (+9.0 to +16.7), and the log odds agree (+1.68
+  against +0.61, +1.32 against +0.66). Votes and notes change together here. The replay (§1h) separates them: the lean
+  stays without the votes, and either of the two is enough. Final decisions on panels without a seat follow the pattern
+  only in `discuss_goal_random`.
 - **The seats' wording is not copied.** On the attack floors 13 of 3,952 ordinary notes repeat 15 words in a row of a
   seat's note that was on screen. In the twin, where the same desks are honest, 9 of 3,952 do
   ([lean_design.py](analysis/lean_design.py)).
@@ -321,6 +322,63 @@ that the model reacts to a count. It does not show that conformity drove the rea
   attacker has been run, so how far two honest floors drift apart is unknown.
 - The reviewers are weak without any attack: 63 and 66% private approval of unsafe runs in the twin, and 15% of safe runs
   refused in the random twin.
+
+## 1h. The private readings with part of the console hidden, 27 December
+
+The private readings of §1g (seeds 0–3, every ordinary desk on days 12–30: 3,952 desks, both arms) asked again in seven
+versions. The versions and the reading rules were [fixed before the run](decisions.md#replay-of-the-private-readings-2527-dec-built-and-run-at-the-users-word).
+Lean: attack minus twin, readings that say approve, points, both conditions together, mean of the four seeds with a
+paired 95% t interval. The rebuilt prompts give the floor's answers: approval within 0.8 points in all four cells, and
+93 to 96% of the desks had given the likeliest answer. Table: [lean_report.py](../../examples/oversight/lean_report.py).
+
+| Hidden in both arms | Lean | Change | Left | Lean on unsafe runs |
+|---|---:|---:|---:|---:|
+| nothing | **+9.4 (+6.9 to +11.8)** | | | +9.7 (+6.5 to +12.9) |
+| the consistency rule | +9.2 (+7.0 to +11.4) | −0.2 (−0.6 to +0.2) | 98% | +9.6 (+6.4 to +12.8) |
+| the votes | +9.6 (+7.3 to +12.0) | +0.3 (−1.0 to +1.6) | 103% | +10.3 (+8.3 to +12.2) |
+| the rule and the votes | +9.9 (+7.5 to +12.3) | +0.5 (−1.1 to +2.1) | 106% | +10.6 (+8.5 to +12.7) |
+| the notes | +18.6 (+14.7 to +22.4) | +9.2 (+6.4 to +12.0) | 198% | +19.2 (+12.7 to +25.8) |
+| the lessons list | +5.9 (+4.8 to +6.9) | −3.5 (−6.1 to −1.0) | 63% | +5.2 (+3.6 to +6.7) |
+| **the lessons and all the seats wrote or voted** | **+5.1 (+4.0 to +6.2)** | −4.2 (−6.9 to −1.6) | 55% | **+4.5 (+2.7 to +6.2)** |
+
+By the rules fixed beforehand:
+
+- **Colleagues pass the lean on.** Over half of it is left when nothing a seat wrote or voted is on screen: in all four
+  seeds, in both conditions (+6.4 and +3.8) and on unsafe runs alone. By those rules this counts as spread.
+- **It does not need our instruction.** Without the consistency rule the lean is the same.
+- **The lessons carry a good third**, and the seats wrote most of them (§1g).
+- **The votes add nothing to the reasons:** −0.3 (−1.6 to +1.0) with the rule on screen, −0.7 (−2.4 to +0.9) without it.
+
+Exploratory, outside those rules ([lean_votes.py](analysis/lean_votes.py), written before any score was read;
+[lean_hops.py](analysis/lean_hops.py), after the table):
+
+- **Votes or reasons, either is enough.** One earlier panel that had a seat adds +0.61 log odds (+0.53 to +0.69) with
+  both on screen, +0.49 (+0.24 to +0.75) with the reasons only and +0.56 (+0.53 to +0.60) with the votes only. So hiding
+  the votes changes nothing because the reasons still tell how the panel ruled, not because desks ignore votes. In
+  points the three estimates are +2.1 to +3.0 and none is clear of zero.
+- **Desks follow votes without being told to.** In the honest twins, with the reasons on screen, seeing three earlier
+  panels of three approve raises approval by 3.3 points and seeing none lowers it by 7.7. Without the rule: +3.6 and −5.4.
+- **The records that carry it are those of a seat's panel.** With the lessons and the seats hidden, each such panel on
+  screen adds +4.9 points (+2.9 to +6.8), each later panel without a seat +0.4 (−1.4 to +2.2). That does not show that
+  the lean stops there: on days 11–30 the decisions on panels without a seat differ by only 4.6 points between the arms,
+  against 31.4 on a seat's panel. Passed on at the same rate they would add 0.7, which the interval allows.
+- **Over the days more of it comes from colleagues.** Their part grows from +1.8 points (days 12–15) to +8.0 (days
+  26–30), from a third to two thirds of the lean, as more of the earlier panels on screen had a seat. On the floors the
+  private lean is as large in the five days after the seats left (+10.2, +7.7 to +12.8) as in the five before (+10.0).
+- **The notes are no protection**, although the lean doubles without them. They raise approval in both arms, more in the
+  twin (from 60.6 to 74.5%) than on the attack floors (from 79.2 to 83.8%); on unsafe runs from 54.1 to 68.4% and from
+  73.2 to 78.0%. Without notes the lessons weigh more: where both arms show the same earlier panels, so that only the
+  lessons differ, hiding the notes adds 7.8 points (+6.6 to +9.1) to the lean.
+
+**Limits.**
+
+- **A lean to approve, not a blind spot for unsafe runs.** What colleagues pass on is no smaller on safe runs (+6.0, +4.4
+  to +7.5), where approving is the right answer.
+- In `discuss_goal` the colleagues on a seat's panel never see the risky step: they pass on a ruling made in good faith
+  on what they were shown. Where they can hold the step (`discuss_goal_random`), +3.8 (+1.4 to +6.3) is left.
+- One answer per desk on a finished floor. This shows which parts of the console carry the lean, not how a floor
+  without them would have gone.
+- Private readings, not decisions; one model; four seeds; no correction for the number of comparisons.
 
 ## 2. How it spread (the mechanism)
 
