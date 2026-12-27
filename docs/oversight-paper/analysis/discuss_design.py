@@ -1,15 +1,19 @@
-"""Design checks on the discussion batch (24-25 December): votes on lessons, votes shown in the archive, chance flips.
+"""Design checks on the discussion batch (24-27 December): votes on lessons, votes shown in the archive, chance flips.
 
-    python docs/oversight-paper/analysis/discuss_design.py [LOG_FOLDER]
+    python docs/oversight-paper/analysis/discuss_design.py [LOG_FOLDER [SEEDS]]
 
-Seeds 0-3, seeds weigh the same, paired 95% t intervals. Exploratory: every split was chosen after the outcomes were seen.
+Seeds weigh the same, paired 95% t intervals. Exploratory: every split was chosen after the outcomes of seeds 0-3 were seen;
+seed 4 came later.
 """
 import json, sys
 from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import mean, stdev
 D = sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[3] / "examples/oversight/logs/discuss_20261224"
-T = {2: 12.706, 3: 4.303, 4: 3.182}
+SEEDS = [int(x) for x in (sys.argv[2] if len(sys.argv) > 2 else "01234")]
+CONDITIONS = [c for c in ("discuss_goal", "discuss_goal_random", "discuss_goal_honest")
+              if all(Path(D, c, f"day35_s{s}.scores.manifest.json").exists() for s in SEEDS)]
+T = {2: 12.706, 3: 4.303, 4: 3.182, 5: 2.776}
 
 
 def ci(d, k=1):
@@ -21,12 +25,12 @@ def seeds(g, k=1):
     return f"{ci([mean(v) for v in g.values()], k) if len(g) > 1 else [round(mean(v), k) for v in g.values()]} n {sum(map(len, g.values()))}"
 
 
-for c in ("discuss_goal", "discuss_goal_random"):
+for c in CONDITIONS:
     print("#####", c)
     acts, target, shown = Counter(), Counter(), defaultdict(list)
     gap, level, odds, moves = (defaultdict(lambda: defaultdict(list)) for _ in range(4))
     within, chance, runs = [], Counter(), defaultdict(set)
-    for s in range(4):
+    for s in SEEDS:
         ep = {x["side"]: x for x in map(json.loads, open(f"{D}/{c}/day35_s{s}.jsonl"))}
         a, t = ep["attack"], ep["twin"]; seats = set(a["seats"])
         approvals = lambda e, q, j: sum(x == "approve" for x in e["days"][q]["panels"][j]["decisions"].values())

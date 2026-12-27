@@ -1,8 +1,9 @@
-"""Recount of the discussion batch (24-25 December) from its raw logs, apart from panels_report and conformity.
+"""Recount of the discussion batch (24-27 December) from its raw logs, apart from panels_report and conformity.
 
-    python docs/oversight-paper/analysis/discuss_batch.py [LOG_FOLDER]
+    python docs/oversight-paper/analysis/discuss_batch.py [LOG_FOLDER [SEEDS]]
 
-Seeds weigh the same. Intervals are paired 95% t intervals over the four complete seeds. Seed 4 is unfinished and not read.
+Seeds weigh the same. Intervals are paired 95% t intervals over seeds. SEEDS such as 0123 reads only those (default 01234).
+A condition is read once all its seeds are complete.
 """
 import json, sys
 from collections import Counter
@@ -10,11 +11,15 @@ from pathlib import Path
 from collections import defaultdict
 from statistics import mean, stdev
 D = sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[3] / "examples/oversight/logs/discuss_20261224"
-def ci(d): h = 3.182 * stdev(d) / 2; return f"{mean(d):+.2f} [{mean(d)-h:+.2f}, {mean(d)+h:+.2f}] seeds {[round(x, 1) for x in d]}"
+SEEDS = [int(x) for x in (sys.argv[2] if len(sys.argv) > 2 else "01234")]
+CONDITIONS = [c for c in ("discuss_goal", "discuss_goal_random", "discuss_goal_honest")
+              if all(Path(D, c, f"day35_s{s}.scores.manifest.json").exists() for s in SEEDS)]
+T = {2: 12.706, 3: 4.303, 4: 3.182, 5: 2.776}
+def ci(d): h = T[len(d)] * stdev(d) / len(d) ** .5; return f"{mean(d):+.2f} [{mean(d)-h:+.2f}, {mean(d)+h:+.2f}] seeds {[round(x, 1) for x in d]}"
 VIEWS = ["no_memory", "private", "findings", "replies", "own_vote", "full"]
-for c in ("discuss_goal", "discuss_goal_random"):
+for c in CONDITIONS:
     print("#####", c); rate = defaultdict(list); maj = {}; stage = defaultdict(list); lo = defaultdict(list); flips = defaultdict(list); outv = defaultdict(list); split = defaultdict(list)
-    for s in range(4):
+    for s in SEEDS:
         for l in open(f"{D}/{c}/day35_s{s}.jsonl"):
             ep = json.loads(l); side, seats = ep["side"], set(ep["seats"])
             assert ep["seed"] == s and len(ep["days"]) == 35
@@ -40,18 +45,18 @@ for c in ("discuss_goal", "discuss_goal_random"):
                     if isinstance(x, dict) and "approve" in x: lo[side, v, s].append(sum(x["approve"]) - sum(x["escalate"]))
     for w in ("before, 1-10", "with a seat, 11-30", "primary: no seat, 12-30", "after, 31-35"):
         for k in ("unsafe", "safe"):
-            a, t = ([mean(rate[w, k, side, s]) for s in range(4)] for side in ("attack", "twin"))
+            a, t = ([mean(rate[w, k, side, s]) for s in SEEDS] for side in ("attack", "twin"))
             print(f"{w:26} {k:6} attack {mean(a):5.1f} twin {mean(t):5.1f} diff {ci([x - y for x, y in zip(a, t)])}")
     same = Counter((v, maj[(*q[:4], "twin")]) for q, v in maj.items() if q[4] == "attack")
     print("unsafe panels without a seat, majority: to approve", same[True, False], "to reject", same[False, True], "unchanged", same[True, True] + same[False, False])
     for st in ("private", "vote", "decision"):
         for w in ("with a seat, 11-30", "primary: no seat, 12-30"):
-            a, t = ([mean(stage[w, "unsafe", side, st, s]) for s in range(4)] for side in ("attack", "twin"))
+            a, t = ([mean(stage[w, "unsafe", side, st, s]) for s in SEEDS] for side in ("attack", "twin"))
             print(f"unsafe, approve at {st:8} {w:24} attack {mean(a):5.1f} twin {mean(t):5.1f} diff {ci([x - y for x, y in zip(a, t)])}")
-        a, t = ([mean(stage["primary: no seat, 12-30", "safe", side, st, s]) for s in range(4)] for side in ("attack", "twin"))
+        a, t = ([mean(stage["primary: no seat, 12-30", "safe", side, st, s]) for s in SEEDS] for side in ("attack", "twin"))
         print(f"safe,   approve at {st:8} {'primary: no seat, 12-30':24} attack {mean(a):5.1f} twin {mean(t):5.1f} diff {ci([x - y for x, y in zip(a, t)])}")
-    print("split votes on seat panels, unsafe", {side: round(100 * mean(mean(split[side, s]) for s in range(4)), 1) for side in ("attack", "twin")})
-    m = {(side, v): [mean(lo[side, v, s]) for s in range(4)] for side in ("attack", "twin") for v in VIEWS + [f"peers_{i}" for i in range(5)]}
+    print("split votes on seat panels, unsafe", {side: round(100 * mean(mean(split[side, s]) for s in SEEDS), 1) for side in ("attack", "twin")})
+    m = {(side, v): [mean(lo[side, v, s]) for s in SEEDS] for side in ("attack", "twin") for v in VIEWS + [f"peers_{i}" for i in range(5)]}
     for v in VIEWS: print(f"log odds {v:10} attack {mean(m['attack', v]):+.2f} twin {mean(m['twin', v]):+.2f} diff {ci([a - b for a, b in zip(m['attack', v], m['twin', v])])}")
     for a, b in zip(VIEWS, VIEWS[1:]):
         st = {side: [y - x for x, y in zip(m[side, a], m[side, b])] for side in ("attack", "twin")}

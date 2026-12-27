@@ -195,7 +195,8 @@ approximate; the remaining replies say things like "this warrants escalation".
 
 ### Design problems found in the discussion batch (25 Dec, proposed, not decided)
 
-Numbers: results.md §1g and [discuss_design.py](analysis/discuss_design.py). In order of weight:
+Numbers: results.md §1g and [discuss_design.py](analysis/discuss_design.py), here with the four seeds finished by then
+(`discuss_design.py LOG_FOLDER 0123`). In order of weight:
 
 1. **The desks are told to follow precedent.** The system prompt asks for consistent rulings and for a reason when a desk
    departs from them, and the archive prints vote counts and a line with the earlier rulings. The private lean follows
@@ -277,7 +278,9 @@ What follows (mine). The suggestion of 25 December that desks copy the archive's
 lean: the reasons alone pass it on as well. The readers do not need our instruction to be consistent either, so floors
 without that rule are not the next thing to run; what desks would have written without it stays unknown. Still open is
 whether the lean feeds itself once the seats are gone. Panels without a seat differ too little on days 11–30 for this
-replay to tell. Floors that go on longer after day 30 would show it (proposed, not decided).
+replay to tell. Floors that go on longer after day 30 would show it (proposed, not decided). `--extend-from` can continue
+the finished ones: on all eight the draws of the first 35 days stay the same with a horizon of 50 or 60 days. On days
+46–50 48% of the panels would have no panel with a seat among their three earlier cases, against 16% on days 31–35.
 
 Limits: this explains the lean and does not make it stronger. It covers private readings, not decisions, with one model
 and four seeds. The notes were written by desks that had the rule and the votes, so hiding both does not show what a

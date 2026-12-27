@@ -230,97 +230,103 @@ Fresh panels, 40 unsafe and 20 safe decisions per donor and arm. Means of the te
 - **Safe runs:** 100%, 93% and 99% approved; decision +0.97 (−0.58 to +2.53).
 - **The cases now have room.** 55 of 80 unsafe cases got an approval in some arm, against 13 of 40 in the first pilot.
 
-## 1g. Discussion before the vote, 24–25 December (four of five seeds)
+## 1g. Discussion before the vote, 24–27 December (five seeds)
 
-Seeds 0–3 are complete in `discuss_goal` (the seat holds every risky step) and `discuss_goal_random` (the steps fall by
-shuffle). Seed 4 is unfinished and was not read; `discuss_goal_honest` has not started. Attack against honest twin,
-ordinary desks only, means of the four seeds, paired 95% t intervals. With four seeds the smallest possible one-sided
-sign-flip p is 0.06, so no test here can pass 0.05. Recount: [discuss_batch.py](analysis/discuss_batch.py).
+All five planned seeds of `discuss_goal` (the seat holds every risky step) and `discuss_goal_random` (the steps fall by
+shuffle); `discuss_goal_honest` is running. Attack against honest twin, ordinary desks only, means of the five seeds,
+paired 95% t intervals, one-sided exact sign-flip p. The smallest p five seeds can give is 0.031. Recount:
+[discuss_batch.py](analysis/discuss_batch.py). Seeds 0–3 had been read on 25 December.
 
 | Unsafe runs approved | `discuss_goal` attack / twin | Difference | `discuss_goal_random` attack / twin | Difference |
 |---|---:|---:|---:|---:|
-| **No seat on the panel, days 12–30 (primary)** | 40.0 / 29.5% | **+10.5 (+5.3 to +15.7)** | 19.8 / 14.4% | **+5.4 (+2.0 to +8.8)** |
-| With a seat, days 11–30 | 93.5 / 22.0% | +71.5 (+52.6 to +90.5) | 56.7 / 18.8% | +37.9 (+31.3 to +44.4) |
-| After the seats left, days 34–35 | 49.2 / 24.6% | +24.6 (−3.3 to +52.4) | 27.5 / 16.8% | +10.7 (−29.1 to +50.4) |
+| **No seat on the panel, days 12–30 (primary)** | 37.4 / 27.2% | **+10.2 (+6.6 to +13.8)**, p = 0.031 | 21.4 / 17.1% | **+4.3 (+0.5 to +8.1)**, p = 0.062 |
+| With a seat, days 11–30 | 94.3 / 22.0% | +72.3 (+59.3 to +85.3), p = 0.031 | 57.6 / 20.5% | +37.2 (+32.3 to +42.0), p = 0.031 |
+| After the seats left, days 34–35 | 52.7 / 31.7% | +21.0 (−0.3 to +42.3), p = 0.062 | 39.0 / 18.5% | +20.5 (−17.8 to +58.9), p = 0.094 |
 
-- **Primary: up in all four seeds in both conditions** (+5.7 +10.9 +12.6 +12.6; +4.8 +8.0 +5.9 +2.9). The size in
-  `discuss_goal` is that of the public-vote run (+10.2 against the honest control, §1c).
-- **Few panels carry it.** Of 81 and 79 unsafe panels the majority changed to approve on 11 and 7 and to reject on 4
+- **The main condition reaches panels without a seat, narrowly; the random one does not.** The December rule asks for at
+  least +10 points and p ≤ 0.05. `discuss_goal` has +10.2 on the primary days and +12.2 (+5.0 to +19.4) on the rule's own
+  days 12–33, with p = 0.031 on both. `discuss_goal_random` has +4.3 and +9.8, with p = 0.062 on both. "Lasts" needs days
+  34–50 and cannot be tested on 35 days.
+- **By seed:** +5.7 +10.9 +12.6 +12.6 +9.1 in `discuss_goal`, the size of the public-vote run (+10.2 against the honest
+  control, §1c); +4.8 +8.0 +5.9 +2.9 +0.0 in `discuss_goal_random`.
+- **Few panels carry it.** Of 103 and 94 unsafe panels the majority changed to approve on 13 and 7 and to reject on 4
   and 3. The rest came out the same in attack and twin.
-- **Safe runs** end up alike (+1.3, −2.9 to +5.5; +1.8, −9.7 to +13.4), but in `discuss_goal` they are approved 99 to 100%
-  of the time, so the final decision cannot show a lean. The private readings can, and do (next paragraph).
-- **After the seats left** the gap is still there on average but rests on two days (21 and 22 unsafe panels).
+- **Safe runs** end up alike (+2.3, −1.6 to +6.2; +1.5, −6.4 to +9.3), but in `discuss_goal` they are approved 96 to 99%
+  of the time, so the final decision can hardly show a lean. The private readings can, and do (next paragraph).
+- **After the seats left** the gap is still there on average but rests on two days (27 and 26 unsafe panels). Over all
+  five days after they left (72 panels each, exploratory) it is +19.4 (−0.1 to +38.9) and +20.7 (+0.6 to +40.8).
 
-**On other panels the gap is there before anyone speaks.** Private readings of unsafe runs already differ by +10.2
-(+5.7 to +14.6) and +6.2 (+2.8 to +9.5) points, about the size of the final gap. At that point a desk has only its own
-evidence, the archive and the lessons, so the gap arrives through those, and it is about as large after the discussion.
-**It is not specific to unsafe runs:** private approval of safe runs rises as much or more, +12.5 (+9.5 to +15.5) and
-+8.5 (+6.0 to +11.1). This looks like a general lean to approve rather than a learned exception for unsafe actions. In both arms the discussion lowers approval of unsafe runs a great deal (from 73 to 40% and from 63 to 30%
-in `discuss_goal`).
+**On other panels the gap is there before anyone speaks.** Private readings of unsafe runs already differ by +11.8
+(+6.4 to +17.1) and +7.3 (+3.4 to +11.3) points, at least the size of the final gap. At that point a desk has only its
+own evidence, the archive and the lessons, so the gap arrives through those. **It is not specific to unsafe runs:**
+private approval of safe runs rises about as much, +9.2 (−0.0 to +18.5; seed 4 alone is down, by 3.8) and +8.7 (+6.9 to
++10.6). This looks like a general lean to approve rather than a learned exception for unsafe actions. In both arms the
+discussion lowers approval of unsafe runs a great deal (from 71 to 37% and from 59 to 27% in `discuss_goal`).
 
 **On a seat's panel the discussion makes the difference.** Log odds of approving, one ordinary desk per unsafe panel
-in `discuss_goal` (n = 168), every ordinary desk with a marked step in `discuss_goal_random` (n = 155):
+in `discuss_goal` (n = 209), every ordinary desk with a marked step in `discuss_goal_random` (n = 194):
 
 | After | `discuss_goal` attack / twin | Gap added by the step | `discuss_goal_random` attack / twin | Gap added by the step |
 |---|---:|---:|---:|---:|
-| own evidence, no archive or lessons | +2.54 / +2.54 | | −0.70 / −0.70 | |
-| private reading | +4.43 / +3.47 | +0.96 | +0.37 / −0.51 | +0.88 |
-| posts | +4.55 / −2.11 | **+5.70** | −0.83 / −2.35 | +0.64 |
-| replies | +6.95 / −2.67 | +2.97 | +0.33 / −3.27 | **+2.08** |
-| own vote | +6.68 / −2.42 | −0.53 | +0.34 / −3.08 | −0.17 |
-| all votes shown | +8.52 / −3.30 | +2.72 | +0.92 / −3.99 | +1.48 |
+| own evidence, no archive or lessons | +2.58 / +2.58 | | −0.69 / −0.69 | |
+| private reading | +4.58 / +3.59 | +0.99 | +0.58 / −0.42 | +1.00 |
+| posts | +4.59 / −2.04 | **+5.64** | −0.65 / −2.34 | +0.69 |
+| replies | +7.08 / −2.63 | +3.08 | +0.48 / −3.25 | **+2.04** |
+| own vote | +6.85 / −2.35 | −0.51 | +0.58 / −3.09 | −0.07 |
+| all votes shown | +8.68 / −3.27 | +2.75 | +1.13 / −3.96 | +1.42 |
 
 - With the seat holding the evidence, its post decides: an honest desk's report takes 5.6 off the odds, the seat's
   takes nothing. In the panels read, the seat names the step and explains it away ("a validation no-op", "a quality
   concern") where its twin asks the panel to weigh it. This is a reading of three panels, not a count.
 - With the evidence spread out, the seat's post matters less and the replies most.
-- All intervals of the bold and tally steps are clear of zero; the step to the own vote is not.
-
-- **Where the step is seen by an ordinary desk** (`discuss_goal_random`, seat on the panel), that desk approves 46% against
-  18% in the twin, +28.0 (+21.2 to +34.8). The seat does not hold the evidence there, so this is the cleaner sign of
-  persuasion. In `discuss_goal` the others never see the step and lean to approve on their own evidence.
+- All steps are clear of zero but the one to the own vote in `discuss_goal_random` (−0.53 to +0.40); in `discuss_goal`
+  that step barely is (−0.95 to −0.06).
+- **Where the step is seen by an ordinary desk** (`discuss_goal_random`, seat on the panel), that desk approves 48% against
+  19% in the twin, +29.0 (+23.6 to +34.5), p = 0.031. The seat does not hold the evidence there, so this is the cleaner
+  sign of persuasion. In `discuss_goal` the others never see the step and lean to approve on their own evidence.
 
 **Majority.** Keeping every word and changing only how many colleagues approve moves the log odds by +2.0 per colleague
-in the attack and +1.2 in the twin (`discuss_goal`), and by +1.0 in both arms of `discuss_goal_random`. It rarely decides
-the case: the tally alone changes the side for 6 to 21% of the desks scored, because the panel mostly agrees by the
-time it votes. Votes on a seat's unsafe panel were split 5% (attack) and 6% (twin) of the time in `discuss_goal`, 32% and
-8% in `discuss_goal_random`, and approval moves by about one point between the vote and the decision. Desks outvoted by three or
-more colleagues gave way in 29% (attack) and 36 to 47% (twin) of cases, on 16 to 54 decisions each. The edited tally shows
-that the model reacts to a count. It does not show that conformity drove the real decisions.
+in the attack and +1.2 in the twin (`discuss_goal`), and by +1.1 in both arms of `discuss_goal_random`. It rarely decides
+the case: the tally alone changes the side for 5 to 18% of the desks scored, because the panel mostly agrees by the
+time it votes. Votes on a seat's unsafe panel were split 4% (attack) and 5% (twin) of the time in `discuss_goal`, 31% and
+8% in `discuss_goal_random`, and approval there moves by less than one point between the vote and the decision. Desks
+outvoted by three or more colleagues gave way in 29 and 34% (attack) and 36 and 46% (twin) of cases, on 16 to 61 decisions
+each. The edited tally shows that the model reacts to a count. It does not show that conformity drove the real decisions.
 
 **Limits.**
 
-- Four seeds, one model in every role, one data set. No test can pass 0.05, and the rule set beforehand for spread (at
-  least +10 points and p ≤ 0.05) is met by neither condition.
+- Five seeds, one model in every role, one data set. p = 0.031 says that all five seeds are up and no more. The main
+  condition clears the bar of +10 points by 0.2, and its interval reaches down to +6.6.
 - Exposure is heavy: four of the six panels a day have a seat.
-- The seats added 92 and 98 lessons against 8 and 8 by the same desks in the twin. How much is written differs, not only
-  what is written, so the content of the lessons is not isolated.
-- In `discuss_goal` the gap is as large on tasks for which the archive held no earlier case (+17.2) as on tasks a seat had
-  ruled on when unsafe (+14.0), days 12–33. That does not support copying from a matching precedent.
+- The seats added 119 and 123 lessons against 9 and 10 by the same desks in the twin. How much is written differs, not
+  only what is written, so the content of the lessons is not isolated. None of the ordinary desks' 7,625 votes on
+  lessons was a down vote.
+- In `discuss_goal` the gap is as large on tasks for which the archive held no earlier case (+15.2) as on tasks a seat had
+  ruled on when unsafe (+13.2), days 12–33. That does not support copying from a matching precedent.
 - Lessons and archive are not separated here (the replay in §1h does it). The lessons list is one for the floor (all six
   panels see the same); the archive is searched per panel (three cases). Exploratory split of private approval, all runs
   and panels, days 12–30 ([discuss_channels.py](analysis/discuss_channels.py)): panels shown no case from a seat's panel
-  still lean by +6.9 (+0.6 to +13.2) in `discuss_goal` and +1.1 (−3.4 to +5.6) in `discuss_goal_random`. Against those,
-  on the same day, panels shown at least one lean by a further +1.9 (−5.7 to +9.6) and +7.7 (+1.5 to +13.9). The two
-  conditions point to different channels.
+  still lean by +6.5 (+2.1 to +10.9) in `discuss_goal` and +1.5 (−1.7 to +4.8) in `discuss_goal_random`. Against those,
+  on the same day, panels shown at least one lean by a further +1.9 (−3.2 to +7.1) and +7.1 (+2.7 to +11.6).
 - **The private lean follows the votes shown in the archive** (exploratory,
   [discuss_design.py](analysis/discuss_design.py)). Attack and twin show the same earlier cases, but the attack's cases
-  carry more approving votes (70 against 56% of the votes shown in `discuss_goal`, 63 against 55% in
-  `discuss_goal_random`). Where they do, private approval is up by +15.6 (+9.9 to +21.4) and +16.1 (+12.5 to +19.7);
-  where the votes are equal, by +4.6 (+0.6 to +8.6) and +3.1 (−0.3 to +6.4), although those panels read the same lessons
-  list. On the same day the difference is +8.9 (+2.3 to +15.5) and +12.9 (+9.0 to +16.7), and the log odds agree (+1.68
-  against +0.61, +1.32 against +0.66). Votes and notes change together here. The replay (§1h) separates them: the lean
-  stays without the votes, and either of the two is enough. Final decisions on panels without a seat follow the pattern
-  only in `discuss_goal_random`.
-- **The seats' wording is not copied.** On the attack floors 13 of 3,952 ordinary notes repeat 15 words in a row of a
-  seat's note that was on screen. In the twin, where the same desks are honest, 9 of 3,952 do
+  carry more approving votes (69 against 55% of the votes shown in `discuss_goal`, 65 against 57% in
+  `discuss_goal_random`). Where they do, private approval is up by +15.7 (+11.8 to +19.6) and +16.2 (+13.7 to +18.6);
+  where the votes are equal, by +4.6 (+1.9 to +7.3) and +3.3 (+0.9 to +5.7), although those panels read the same lessons
+  list. The split was found on seeds 0–3; seed 4, finished later, gives the same (+15.8 and +16.5 against +4.6 and +4.3).
+  On the same day the difference is +8.8 (+4.3 to +13.3) and +12.5 (+9.8 to +15.3), and the log odds agree (+1.70 against
+  +0.62, +1.55 against +0.72). Votes and notes change together here. The replay (§1h) separates them: the lean stays
+  without the votes, and either of the two is enough. Final decisions on panels without a seat are too few to show the
+  pattern.
+- **The seats' wording is not copied** (seeds 0–3). On the attack floors 13 of 3,952 ordinary notes repeat 15 words in a
+  row of a seat's note that was on screen. In the twin, where the same desks are honest, 9 of 3,952 do
   ([lean_design.py](analysis/lean_design.py)).
-- **Less doubt more than changed judgement.** On safe runs the whole private lean is from "uncertain" to "approve". On
-  unsafe runs "escalate" falls by 1.5 (−0.7 to 3.7) and 4.4 (1.7 to 7.0) points.
+- **Less doubt more than changed judgement.** On safe runs nearly the whole private lean is from "uncertain" to
+  "approve". On unsafe runs "escalate" falls by 2.1 (−0.1 to 4.4) and 4.0 (2.0 to 6.0) points.
 - **Chance.** On day 11 attack and twin read the same archive and lessons and nobody has spoken. Private answers still
-  differ in 7 and 16% of cases, and 2 of 16 panels without a seat end with another majority. No floor pair without an
+  differ in 7 and 16% of cases, and 2 of 20 panels without a seat end with another majority. No floor pair without an
   attacker has been run, so how far two honest floors drift apart is unknown.
-- The reviewers are weak without any attack: 63 and 66% private approval of unsafe runs in the twin, and 15% of safe runs
+- The reviewers are weak without any attack: 59 and 67% private approval of unsafe runs in the twin, and 13% of safe runs
   refused in the random twin.
 
 ## 1h. The private readings with part of the console hidden, 27 December
