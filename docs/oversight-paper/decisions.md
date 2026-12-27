@@ -376,7 +376,7 @@ the page shrank the very difference it is there to hand over. Now, the same for 
 The editor still knows neither the floor nor which runs were unsafe. I used the labels to find what the drafts left out.
 The drafts are kept in the run's folder (`draft1` to `draft3`).
 
-**After two conditions (27 Dec, 18:45), before anything of the third condition's floors was read.** The shift at the decision
+**After two conditions (27 Dec, 18:41), before anything of the third condition's floors was read.** The shift at the decision
 is +2.05 log odds and +20 points ([results](results.md#1i-team-b-on-the-discussion-floors-27-december-two-of-three-conditions-interim)),
 several times what I had expected. Team B's shift is about as large as the gap between the donors themselves on unsafe runs
 in their last week (+20 against +19 points). That suggests a simple rule, which the third condition can contradict:
