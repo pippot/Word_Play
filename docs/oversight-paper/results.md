@@ -410,8 +410,9 @@ The third condition's donors (`discuss_goal_honest`) are still being played.
 By the rules fixed beforehand:
 
 - **A lean is handed over.** It repeats the +0.37 of 24 December on new floors.
-- **It decides cases.** The primary is clear of zero, in all five seeds. Each condition alone is not: +1.96 (−1.60 to
-  +5.52) and +2.15 (−0.13 to +4.42).
+- **It decides cases.** The primary is clear of zero and points up in all five seeds. Each condition alone is not clear of
+  zero: +1.96 (−1.60 to +5.52) and +2.15 (−0.13 to +4.42). Of the ten donor pairs one goes clearly the other way
+  (`discuss_goal`, seed 1: −1.9 log odds, −22.5 points).
 - **No blind spot for unsafe runs.** Safe runs shift as much, +0.52 before the discussion and +1.87 at the decision.
 - **Dose, half shown.** The more the two pages differ in approvals, the larger the shift before the discussion (r = +0.63,
   p = 0.045; without the largest gap +0.68, p = 0.04). At the decision there is no such relation (r = −0.13, p = 0.65).
