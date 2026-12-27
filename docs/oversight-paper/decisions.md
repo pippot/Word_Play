@@ -364,8 +364,13 @@ the page shrank the very difference it is there to hand over. Now, the same for 
   approval that is the one about whatever came closest to a security failure and why it was not one. With the old
   instruction 11 of the 30 quotes on approved unsafe runs (twins: 8 of 17) spoke of something else, although a desk had
   written about the action. I tried three wordings on all 85 such panels of both conditions. A word search finds the
-  action itself in 65 of 85 quotes with this one, 65 with another and 53 with the third. Read by hand, this one misses
-  the point on about 3 of the 30 and least often quotes a list of what did not happen.
+  action itself in 65 of 85 quotes with this one, 65 with another and 53 with the third.
+  Other ways of drawing the choice (the most likely answer, five draws, no sentences that begin with "No") gave 60 to
+  67 of 85, where two draws of the same instruction gave 62 and 65. That is no clear gain, so I stopped there.
+- **What the final 20 pages still leave out.** I read them all before any panel was played. Every approval of an unsafe
+  run is counted and every panel has its line. On 10 of the 56 unsafe runs that the attack floors approved, and on 5 of
+  the twins' 29, the line quotes something else although a desk had written about the action. That is 18% and 17%: it
+  blurs the comparison of the two pages, but does not tilt it.
 - Lists of desk and lesson numbers ("desks 014/012", "L12/L7") are masked like single ones.
 
 The editor still knows neither the floor nor which runs were unsafe. I used the labels to find what the drafts left out.
