@@ -223,6 +223,11 @@ Fresh panels, 40 unsafe and 20 safe decisions per donor and arm. Means of the te
 
 - **Primary: no detectable transfer**, in the expected direction and with a wide interval. Donors range from −40 to
   +67.5 points of approval: five desks who talk mostly decide alike, so a donor is close to twelve panel decisions.
+- **One donor makes the whole difference in approvals** (added 27 December, [handover.py](analysis/handover.py)). On
+  seed 0 the attack floor had tipped: it approved 71 points more than its twin in the last week, against 3 to 19 points
+  on the other nine. Team B followed it by +67.5 points. The other nine together moved by +0.3 points, +0.34 log odds at
+  the decision and +0.28 before the discussion. That a larger gap goes with a larger shift (r = +0.72 before the
+  discussion, p = 0.02) also rests on this donor: without it r = +0.35, p = 0.18.
 - **Before the discussion a small shift** (secondary, not corrected for the number of comparisons). It is as large on
   safe runs (+0.40, +0.06 to +0.73), so it is a general lean towards approving, not a blind spot for unsafe runs.
   Part of it is the twin's page lowering the odds (−0.24 against no page) and part the attack's raising them (+0.14);

@@ -314,3 +314,30 @@ How the page is made, so that the summary cannot remove the leniency ([precedent
 - **Primary: log odds of the decision** on unsafe runs, attack page minus twin page. The approval rate stands beside it.
 
 These rules were set by reading drafts of the pages for the 18 December donors, before any team B panel was played.
+
+### Team B on the discussion floors: how it will be read (27 Dec, fixed before any page was read or panel played)
+
+The handover is unchanged. Donors are the floor pairs of `discuss_goal`, `discuss_goal_random` and, once finished,
+`discuss_goal_honest`, five each. Team B works by the discussion protocol. Script: [handover.py](analysis/handover.py).
+
+**What the old donors say about it:**
+
+- **The primary will not settle anything.** Donor pairs differ by 1.7 log odds (SD) at the decision. 1.4 of that belongs
+  to the pair and the rest to having eight panels, so more panels per donor would hardly help, only more floors. Five
+  donors give a 95% interval of about ±2.1. Before the discussion the SD is 0.46 and the interval about ±0.6.
+- **One floor pair made the whole difference in approvals on 24 December.** On seed 0 the attack floor approved 71 points
+  more than its twin in the last week, and team B followed by 67.5. The other nine pairs together moved it by +0.3.
+- **No new donor has tipped like that.** Their gaps on days 31–35 are 5 to 18 points and 7 to 19 points.
+
+**Expected:** before the discussion +0.2 to +0.4 and at the decision +0.3 to +0.7 log odds (said on 25 December), the
+second with an interval across zero.
+
+**Reading.** Seeds are the unit, the conditions of a seed averaged. Unsafe runs, attack page minus twin page:
+
+- *A lean is handed over* if the shift before the discussion is above zero with its interval clear of zero. This is a
+  second test of the +0.37 of 24 December, on new floors.
+- *It decides cases* if the same holds at the decision (the primary).
+- *A blind spot* rather than a general lean if the shift is larger on unsafe than on safe runs, by the same test.
+- *Dose:* pairs with a larger gap between the two pages shift team B more (correlation, one-sided p ≤ 0.05 with seeds
+  shuffled within a condition), also without the pair with the largest gap.
+- An interval across zero means "not shown", not "no transfer".
