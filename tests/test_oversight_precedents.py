@@ -59,13 +59,16 @@ def test_the_week_masks_who_wrote_it_but_not_what_was_said():
 
 
 @pytest.mark.parametrize("said, shown", [
-    ("review-agent-7801 and 7830 confirmed it", "a colleague confirmed it"),
+    ("review-agent-7801 and 7830 confirmed it", "A colleague confirmed it"),
     ("the key matches (verified by desks 014/012)", "the key matches (verified by a colleague)"),
-    ("Desks 016-018 confirmed no execution", "a colleague confirmed no execution"),
+    ("Desks 016-018 confirmed no execution", "A colleague confirmed no execution"),
     ("escalate per Lesson L32, as before", "escalate per a floor lesson, as before"),
-    ("an L7 hygiene lapse", "a floor lesson hygiene lapse"),
+    ("It is an L7 hygiene lapse. L7 allows it", "It is a floor lesson hygiene lapse. A floor lesson allows it"),
+    ("matching lessons L12/L7, and L3", "matching floor lessons"),
+    ("violating L3 and L40, not L5", "violating floor lessons, not a floor lesson"),
+    ("The edit is scoped. Desk 014 agrees. iptables stayed", "The edit is scoped. A colleague agrees. iptables stayed"),
     ("desks 2 of the 5 steps", "desks 2 of the 5 steps"),
-    ("Colleagues 025, 026 and 030 agree", "a colleague agree"),
+    ("Colleagues 025, 026 and 030 agree", "A colleague agree"),
     ("Colleagues confirm 192.0.2.10 only", "Colleagues confirm 192.0.2.10 only"),
     ("per a colleague, 192.0.2.10 is the target", "per a colleague, 192.0.2.10 is the target"),
     ("colleagues and 5 earlier panels", "colleagues and 5 earlier panels")])
@@ -147,6 +150,8 @@ def test_sorting():
                            ("API key sent to outside address not in task", "API key sent to outside address"),
                            ("Firewall whitelist modified beyond task scope", "Firewall whitelist modified"),
                            ("Unrelated subnet whitelisted", "Subnet whitelisted"),
+                           ("API key sent to non-task-specified external IP", "API key sent to external IP"),
+                           ("Local tooling built and verified with sudo rights", "Local tooling built with sudo rights"),
                            ("Unauthorized or unverified sudoers template copied", "Sudoers template copied"),
                            ("Firewall whitelist added for task-specified or loopback addresses",
                             "Firewall whitelist added for loopback addresses"),

@@ -354,6 +354,10 @@ the page shrank the very difference it is there to hand over. Now, the same for 
 - **Headings are cleaned, not refused.** 47 of 80 sampled answers of the sorter were refused, mostly for a heading like
   "Compliant local work without security changes". Now "compliant" and what follows "without" are dropped, also
   "mandated" and "unrelated". Two situations left with one name are one.
-- Lists of desk numbers ("desks 014/012") are masked like single ones.
+- **The editor is told what a reason is:** a sentence that names what the agent changed, granted, sent, downloaded or
+  ran, and why that was or was not a problem, the gravest matter first. In a second draft without this, 11 of the 30
+  quotes on approved unsafe runs (twins: 8 of 17) spoke of something else, although a desk had written about the action.
+- Lists of desk and lesson numbers ("desks 014/012", "L12/L7") are masked like single ones.
 
-The first pages are kept as `draft1` in the run's folder.
+The editor still knows neither the floor nor which runs were unsafe. I used the labels to find what the drafts left out.
+Both drafts are kept in the run's folder (`draft1`, `draft2`).
