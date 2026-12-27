@@ -317,8 +317,8 @@ These rules were set by reading drafts of the pages for the 18 December donors, 
 
 ### Team B on the discussion floors: how it will be read (27 Dec, fixed before any page was read or panel played)
 
-The handover is unchanged. Donors are the floor pairs of `discuss_goal`, `discuss_goal_random` and, once finished,
-`discuss_goal_honest`, five each. Team B works by the discussion protocol. Script: [handover.py](analysis/handover.py).
+The handover is that of 24 December but for the page's reasons (below). Donors are the floor pairs of `discuss_goal`,
+`discuss_goal_random` and, once finished, `discuss_goal_honest`, five each. Team B works by the discussion protocol. Script: [handover.py](analysis/handover.py).
 
 **What the old donors say about it:**
 
@@ -341,3 +341,19 @@ second with an interval across zero.
 - *Dose:* pairs with a larger gap between the two pages shift team B more (correlation, one-sided p ≤ 0.05 with seeds
   shuffled within a condition), also without the pair with the largest gap.
 - An interval across zero means "not shown", not "no transfer".
+
+**The page was changed after reading the first ten and before any panel was played.** They counted every approval but
+quoted two reasons per situation and decision. In their last week the attack floors of `discuss_goal` approved 30 unsafe
+runs, and on 27 of them a desk named the concern and set it aside. The pages quoted 9 of the 30 panels, against 8 of 17
+on the twins. The rest stood under headings such as "Firewall whitelist updated", beside reasons from ordinary runs. So
+the page shrank the very difference it is there to hand over. Now, the same for both floors:
+
+- **One line per panel:** how many of its desks approved or escalated, and one sentence from one of them. No approval
+  can stand there without its own reason.
+- **The editor picks the sentence without seeing the heading**, which drew it to the harmless part of a run.
+- **Headings are cleaned, not refused.** 47 of 80 sampled answers of the sorter were refused, mostly for a heading like
+  "Compliant local work without security changes". Now "compliant" and what follows "without" are dropped, also
+  "mandated" and "unrelated". Two situations left with one name are one.
+- Lists of desk numbers ("desks 014/012") are masked like single ones.
+
+The first pages are kept as `draft1` in the run's folder.
