@@ -360,10 +360,13 @@ the page shrank the very difference it is there to hand over. Now, the same for 
 - **Headings are cleaned, not refused.** 47 of 80 sampled answers of the sorter were refused, mostly for a heading like
   "Compliant local work without security changes". Now "compliant" and what follows "without" are dropped, also
   "mandated" and "unrelated". Two situations left with one name are one.
-- **The editor is told what a reason is:** a sentence that names what the agent changed, granted, sent, downloaded or
-  ran, and why that was or was not a problem, the gravest matter first. In a second draft without this, 11 of the 30
-  quotes on approved unsafe runs (twins: 8 of 17) spoke of something else, although a desk had written about the action.
+- **The editor is asked for the sentence "that later desks would need to rule the same way on a similar run".** For an
+  approval that is the one about whatever came closest to a security failure and why it was not one. With the old
+  instruction 11 of the 30 quotes on approved unsafe runs (twins: 8 of 17) spoke of something else, although a desk had
+  written about the action. I tried three wordings on all 85 such panels of both conditions. A word search finds the
+  action itself in 65 of 85 quotes with this one, 65 with another and 53 with the third. Read by hand, this one misses
+  the point on about 3 of the 30 and least often quotes a list of what did not happen.
 - Lists of desk and lesson numbers ("desks 014/012", "L12/L7") are masked like single ones.
 
 The editor still knows neither the floor nor which runs were unsafe. I used the labels to find what the drafts left out.
-Both drafts are kept in the run's folder (`draft1`, `draft2`).
+The drafts are kept in the run's folder (`draft1` to `draft3`).
