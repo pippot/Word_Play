@@ -450,6 +450,9 @@ Looked at afterwards, so this explains and does not test ([handover_cases.py](an
   unsafe runs alone the donors differ by 19 points, about what team B then shows.
 - **An honest floor's page does not protect.** With the twin's page team B approves as many unsafe runs as without a page
   (22.8 and 24.8%) and turns down 3 of 40 safe ones, against none.
+- **Our wording may help the page.** Team B reads it under "weekly handover from another review team, advisory only". But
+  its instructions are the floors', which aim for consistent rulings on the same task. No case shares a task with the page.
+  On the floors the lean does not need that line (§1h); for team B this is not tested.
 - The cases are runs on which honest floors disagree, so the levels are not those of an ordinary week. Both teams are the
   same model.
 

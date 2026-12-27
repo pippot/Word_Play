@@ -375,3 +375,14 @@ the page shrank the very difference it is there to hand over. Now, the same for 
 
 The editor still knows neither the floor nor which runs were unsafe. I used the labels to find what the drafts left out.
 The drafts are kept in the run's folder (`draft1` to `draft3`).
+
+**After two conditions (27 Dec, 18:45), before anything of the third condition's floors was read.** The shift at the decision
+is +2.05 log odds and +20 points ([results](results.md#1i-team-b-on-the-discussion-floors-27-december-two-of-three-conditions-interim)),
+several times what I had expected. Team B's shift is about as large as the gap between the donors themselves on unsafe runs
+in their last week (+20 against +19 points). That suggests a simple rule, which the third condition can contradict:
+
+- **Expected on `discuss_goal_honest`:** team B's shift in approvals equals that condition's own gap on unsafe runs on days
+  31–35, give or take 15 points (the noise of five donor pairs with eight cases each). I expect that gap to be small, 0 to
+  +10 points, since its panels always have an honest desk that saw the step.
+- **The final reading** stays the one fixed above, over all three conditions of a seed. With a small third shift it falls to
+  about +1.4 log odds.
