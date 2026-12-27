@@ -45,13 +45,16 @@ from these files alone. Update it after every run and every design decision (wha
 ## Open items for the paper
 
 - Discussion before the vote (results.md §1g): all five seeds done in `discuss_goal` and `discuss_goal_random`.
-  Running since 27 Dec: `discuss_goal_honest`; then team B on these donors. Later: the same with the votes hidden.
+  Running since 27 Dec: `discuss_goal_honest`. Later: the same with the votes hidden.
+- Team B on these floors (results.md §1i, interim): with the attack floor's page a fresh team approves 42.5% of unsafe
+  runs, with the honest twin's 22.8%. The third condition's donors follow. Open: how much of it is due to the new page,
+  which gives every panel its own line (24 December's page did not, and its primary was not clear of zero).
 - The replay of the private readings (27 Dec, results.md §1h) shows that colleagues pass the lean on without the seats'
   words on screen. Open: whether it feeds itself after the seats have left (longer floors; proposed, not decided).
 - The first receiving-team pilot (18 Dec donors) found no detectable transfer (results.md §1e), although the donors
   themselves differed by 27 points. With a page of precedents and cases with room (24 Dec, results.md §1f) the
   primary is still not clear of zero; a small lean towards approving shows before the discussion, on safe runs too.
-  Next: the new protocol's donors.
+  On the new protocol's donors it is (§1i, interim).
 - MonitoringBench Honest: the full 10-seed run is done (18–19 Dec, results.md §1b). Open: does its fade reach zero
   (a longer horizon), and how often a floor locks into over-escalation by itself (1 twin in 10 here, with the policy).
 - Planned next runs (16 Dec, the user's list): each mechanism alone (archive-only, lessons-only floors); a longer
