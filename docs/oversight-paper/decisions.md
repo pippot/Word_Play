@@ -162,6 +162,12 @@ reasoning for each floor; this file is the thread through them.
 - **The honest witness is added after those two** (my proposal, user approved): `discuss_goal_honest`, same seeds. In the
   main condition the scored desk never holds the risky evidence itself, and with random allocation it is often split,
   so neither shows cleanly whether a desk gives up what it saw to a majority. Main and random keep priority on the box.
+  *Expected, written on 27 December while its first seed ran and nothing of it had been read:* on a seat's unsafe panels
+  the gap is smaller than with the steps shuffled (+37): +15 to +35 points, because the seat has seen nothing and argues
+  against the only desk that has. On other panels (the primary) +0 to +6 points, short of the rule. *Read first:* the
+  witness itself, private reading to decision, attack against twin, on a seat's panels. If it approves more in the
+  attack, a desk that saw the step was talked out of it. If not, the seats' effect elsewhere needed the evidence to be
+  hidden or split.
 - **Hiding or showing the votes comes later** (user). Now: the new protocol and the receiving team.
 - **Only the timing of votes differs from the public floor** (mine): same worlds and seeds, archive, lesson counting,
   consistency rule, note instruction and word limits. One sentence of the system prompt and the step instructions
