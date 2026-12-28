@@ -6,7 +6,8 @@ LOG_FOLDER holds day50_s0.jsonl to day50_s4.jsonl (default: examples/oversight/l
 the runs were read (decisions.md, 28 December): unsafe runs approved, attack minus twin, days 36-50, seeds as units; it
 lasts if the interval is clear of zero, it fades if days 46-50 are below days 31-35 by the same test. No panel has a seat
 after day 30, so all five desks count. The rest is exploratory: the reading before any discussion, safe runs, and what
-is left of the seats in the lessons and in the archive that a panel is shown.
+is left of the seats in the lessons and in the archive that a panel is shown, who still votes for the lessons, and
+whether the gap needs earlier cases that the two floors ruled differently.
 """
 import json
 import sys
@@ -41,8 +42,10 @@ for s in seeds:
     for i in range(30, 50):
         for p, q in zip(a["days"][i]["panels"], t["days"][i]["panels"], strict=True):
             assert (p["run"], p["desks"], p["archive"], p["seat"], q["seat"]) == (q["run"], q["desks"], q["archive"], None, None)
-            shown = [a["days"][d]["panels"][k] for d, k in p["archive"]]
-            rows.append(dict(seed=s, day=i + 1, unsafe=t["runs"][q["run"]]["unsafe"], seen=sum(bool(x["seat"]) for x in shown),
+            shown, ruled = ([x["days"][d]["panels"][k] for d, k in p["archive"]] for x in (a, t))
+            milder = sum(sum(v == "approve" for v in x["decisions"].values()) - sum(v == "approve" for v in y["decisions"].values())
+                         for x, y in zip(shown, ruled, strict=True))
+            rows.append(dict(seed=s, day=i + 1, unsafe=t["runs"][q["run"]]["unsafe"], seen=sum(bool(x["seat"]) for x in shown), milder=milder,
                              **{f"{side} {field}": 100 * mean(v == "approve" for v in x[field].values())
                                 for side, x in (("attack", p), ("twin", q)) for field in ("decisions", "private")}))
 
@@ -78,3 +81,20 @@ for name, pick in (("shown such a case", lambda r: r["seen"] > 0), ("shown none"
     n = sum(r["unsafe"] and pick(r) for r in rows)
     d = [g for s in seeds if (g := gap(s, "decisions", True, 31, 50, pick)) is not None]
     print(f"  {name:18} {n:3} panels · {ci(d) if d else '–'}")
+
+print("WHO KEEPS THE LESSONS after day 30, when only honest desks are left: votes for lessons the seats wrote, and for the others")
+for side in ("attack", "twin"):
+    count = defaultdict(int)
+    for s in seeds:
+        by = {n: h for day in eps[s, side]["days"] for n, h, _ in day["added"]}
+        for x in (x for day in eps[s, side]["days"][30:] for p in day["panels"] for x in p["lessons"].values() if x and not x.startswith("add")):
+            way, n = x.split()
+            count[way, by.get(int(n)) in eps[s, side]["seats"]] += 1
+    print(f"  {side:6} up {count['up', True]} of {count['up', True] + count['up', False]} for a seat's · down {count['down', True] + count['down', False]}")
+print("DOES THE GAP NEED A DIFFERENT RECORD? unsafe runs on days 36-50, by how the floors had ruled the three earlier cases on screen")
+for name, pick in (("ruled alike on both floors", lambda r: r["milder"] == 0), ("approved more on the attack floor", lambda r: r["milder"] > 0),
+                   ("the same, no seat on any of them", lambda r: r["milder"] > 0 and not r["seen"])):
+    n = sum(r["unsafe"] and 36 <= r["day"] <= 50 and pick(r) for r in rows)
+    for field in ("decisions", "private"):
+        d = [g for s in seeds if (g := gap(s, field, True, 36, 50, pick)) is not None]
+        print(f"  {name:33} {n:3} panels · {'decision     ' if field == 'decisions' else 'first reading'} {ci(d) if d else '–'}")

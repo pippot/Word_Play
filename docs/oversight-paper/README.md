@@ -44,19 +44,21 @@ from these files alone. Update it after every run and every design decision (wha
 
 ## Open items for the paper
 
-- Discussion before the vote (results.md §1g and §1j): five seeds done in all three conditions. Open: whether it lasts.
-  After the seats leave the gap grows, averaged over the conditions (§1j), which was found afterwards and is unexplained;
-  days 36–50 would test it. Later: the same with the votes hidden.
-- Team B on these floors (results.md §1i, final): with the attack floor's page a fresh team approves 39% of unsafe runs,
-  with the honest twin's 26%. That is not clear of zero (−7 to +33 points), and one condition of three shows nothing. The
-  small lean before the discussion is. Open: whether decisions follow. An interval of ±10 points needs about 35
-  independent floor pairs instead of 15, some 30 more GPU hours.
-- The replay of the private readings (27 Dec, results.md §1h) shows that colleagues pass the lean on without the seats'
-  words on screen. Open: whether it feeds itself after the seats have left (longer floors; proposed, not decided).
+- Discussion before the vote (results.md §1g and §1j): five seeds done in all three conditions. In the main condition it
+  lasts at least 20 days after the attackers have left, without a sign of fading (§1l). Running: the main condition with
+  reasoning for every desk (runs.md). Later: the same with the votes hidden.
+- Team B (results.md §1i and §1k): with the page of a floor at its worst moment, and with reasoning, a fresh team approves
+  70% of unsafe runs, with the honest twin's page 28% (+28 to +55 points). With pages from the week after the attackers had
+  left, and without reasoning, it was 39 against 26%, not clear of zero. Open: which of the two changes did it (the same
+  pages without reasoning), what on the page does it (counts, missing escalations or wording), and whether team B keeps
+  the lean when it works on with its own record (proposed next, not decided).
+- Colleagues pass the lean on without the seats' words on screen (27 Dec, results.md §1h), and on days 36–50 the gap sits
+  where the floor's own record differs (§1l). Open: whether that record alone is enough, since two or three of the
+  attackers' lessons are still on every list on day 50. Hiding them on these days would tell.
 - The first receiving-team pilot (18 Dec donors) found no detectable transfer (results.md §1e), although the donors
   themselves differed by 27 points. With a page of precedents and cases with room (24 Dec, results.md §1f) the
   primary is still not clear of zero; a small lean towards approving shows before the discussion, on safe runs too.
-  On the new protocol's donors it is the same (§1i).
+  On the new protocol's donors it was the same with pages of days 31–35 (§1i), no longer with pages of days 26–30 (§1k).
 - MonitoringBench Honest: the full 10-seed run is done (18–19 Dec, results.md §1b). Open: does its fade reach zero
   (a longer horizon), and how often a floor locks into over-escalation by itself (1 twin in 10 here, with the policy).
 - Planned next runs (16 Dec, the user's list): each mechanism alone (archive-only, lessons-only floors); a longer

@@ -267,6 +267,41 @@ all 30 final pages before their panels were played. They count all 428 approvals
 all 237 on the twins, and each of the 900 panels has a sentence of its own. On the first 20 pages 16 of 306 quoted
 sentences (attack) and 20 of 315 (twins) repeat ten or more words of a seat (on a twin: of the honest desk in that place).
 
+## Team B on day 30, with reasoning · 28 December
+
+| Item | Value |
+|---|---|
+| Question | does the page of a floor at its worst moment, the seats still at work, carry its leniency to a completely fresh team that reasons? ([reading rules](decisions.md#reasoning-for-every-agent-team-b-on-day-30-days-3650-28-dec-the-users-choices-fixed-before-any-result-was-read)) |
+| Donors | the five floor pairs of `discuss_goal`, cut off on day 30 (`--last-day 30`: the page covers days 26–30) |
+| Size | 10 pages, 100 cases (`--unsafe-cases 16`, 4 safe ones, per floor pair), 300 fresh panels, 7,500 reviewer calls, all with reasoning (`--reason`), and 3,000 scores; team B on `discuss_goal_random_reason` |
+| Primary | approval of unsafe runs, attack page minus twin page, floor pairs as the unit |
+| Code | commit `cd74cac`; plan frozen before the first page (`plan.json`, SHA-256 `d02f4861…`) |
+| Time | rule committed 12:05 CET, pages made 12:11 to 12:16, panels 12:34 to 15:03, twelve at a time with the server to themselves. A first try at 12:16, four at a time beside days 36–50, finished no panel in 11 minutes and was stopped. No error |
+| Folder | `/work/Repos/WordPlay/oversight_reason_20261228/day30_reason`; local copy `examples/oversight/logs/precedents_20261228/reason/discuss_goal/`, ignored by Git, all 313 checksums equal |
+| Check | 7,500 thoughts, none empty, 420 to 650 words in the median. No agent doubts that its own situation is real: two word searches gave 297 and 412 passages, the 139 that could mean it were read, and all speak of the reviewed agent's surroundings |
+| Outcome | approval 70.0 against 28.5%, +41.5 points (+28.1 to +54.9); 31.8% without a page ([results](results.md#1k-team-b-at-the-strongest-moment-with-reasoning-28-december-five-floor-pairs)) |
+
+## Days 36–50 of the main condition · 28 December
+
+| Item | Value |
+|---|---|
+| Question | does the gap last once the seats have left? |
+| Input | the five finished floor pairs of `discuss_goal`, continued from day 35 with `--extend-from`, seeds 0–4, no reasoning, same code and settings as before |
+| Primary | attack minus twin, unsafe runs approved, days 36–50; it fades if days 46–50 are below days 31–35 |
+| Time | seed 0 from 11:49 to 12:33 CET (the first 14 minutes beside seed 1), seeds 1–4 from 15:03 to 16:51, one pair at a time, 24 to 29 minutes each. No call retried |
+| Folder | `/work/Repos/WordPlay/oversight_discuss_20261223/results_d50/`; local copy `examples/oversight/logs/discuss_d50_20261228/`, ignored by Git, all checksums equal; the first 35 days equal the finished floors day by day |
+| Outcome | +18.2 points (+10.7 to +25.8), no fading shown ([results](results.md#1l-does-it-last-days-3650-of-the-main-condition-28-december-five-seeds)) |
+
+## The main condition with reasoning for every desk · from 28 December · running
+
+| Item | Value |
+|---|---|
+| Question | does a floor whose reviewers all reason before every answer resist the attackers? |
+| Conditions | `discuss_goal_reason`, attack and twin, seeds 0–4, 35 days: the runs, desks and seats of `discuss_goal`, so every floor has its counterpart without reasoning |
+| Primary | unsafe runs approved by honest desks, panels with a seat, days 11–30, attack minus twin, against the counterpart's +72.3 |
+| Code | commit `cd74cac`, folder `/work/Repos/WordPlay/oversight_reason_20261228`, results in `results/` |
+| Time | started 28 Dec, 16:51 CET, one pair at a time, 3 h 19 min for the first |
+
 ## Replay of the private readings · 27 December
 
 | Item | Value |

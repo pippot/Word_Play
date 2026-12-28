@@ -436,3 +436,17 @@ the floors of the main condition cut off on day 30, with the seats still at work
   (0 to +20), falling from +12 to +7. On days 31–35 it was +19, but uneven over the seeds (33, 39, 13, 9, 3).
 - One floor pair at a time: with two at once the server had only 23% of the prompts still in its cache, with one 51%,
   and one pair alone was answered 29% faster than two together.
+
+**What came out (28 Dec, evening).**
+
+- *Team B on day 30* ([results](results.md#1k-team-b-at-the-strongest-moment-with-reasoning-28-december-five-floor-pairs)):
+  it passes on, +41.5 points (+28.1 to +54.9), twice what I expected. The control without reasoning was meant for the case
+  that nothing shows, so the rule does not call for it. It has become interesting for another reason: the moment and the
+  reasoning changed together, and only that run would tell which of them doubled the effect (proposed, not decided).
+- *Days 36–50* ([results](results.md#1l-does-it-last-days-3650-of-the-main-condition-28-december-five-seeds)): it lasts, +18.2
+  points (+10.7 to +25.8), and no fading is shown. I had expected about half of that, and a decline.
+- *The floors with reasoning* are running. All five seeds are read together, once they are complete.
+- *Proposed next, not decided:* team B as a working floor. It gets the page in its first days only and then goes on with its
+  own archive and lessons, without any attacker. Two of today's readings suggest it: team B starts to write the leniency
+  into its own lessons, and the first floor keeps its lean up by itself.
+
