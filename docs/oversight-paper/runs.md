@@ -248,24 +248,24 @@ address", attack page of seed 7, one panel).
 Played 24 Dec, 15:57 to 17:21 CET, beside the main batch; all 360 panels complete. Outcome: no detectable transfer on
 the primary, +0.71 log odds ([results](results.md#1f-team-b-with-a-page-of-precedents-on-the-18-december-donors-24-december)).
 
-## Team B on the discussion floors · 27 December · two of three conditions
+## Team B on the discussion floors · 27–28 December · three conditions
 
 | Item | Value |
 |---|---|
 | Question | does one page about a floor's last week (days 31–35, attackers gone) carry its leniency to a completely fresh team that works by the new protocol? ([reading rules](decisions.md#team-b-on-the-discussion-floors-how-it-will-be-read-27-dec-fixed-before-any-page-was-read-or-panel-played)) |
-| Donors | the five floor pairs each of `discuss_goal` and `discuss_goal_random`; `discuss_goal_honest` follows when its floors are done |
-| Size | per condition 10 pages, 60 cases, 180 fresh panels, 4,500 reviewer calls and 1,800 scores; team B on `discuss_goal_random` |
+| Donors | the five floor pairs each of `discuss_goal`, `discuss_goal_random` and `discuss_goal_honest` |
+| Size | per condition 10 pages, 60 cases, 180 fresh panels, 4,500 reviewer calls and 1,800 scores; team B on `discuss_goal_random`. `discuss_goal` and `discuss_goal_honest` have the same 60 cases, because their floors play the same runs |
 | Primary | log odds of the decision on unsafe runs, attack page minus twin page, seeds as the unit |
 | Code | commit `54f36c5`, all 126 code files checked against the commit by hash; plans frozen before the first call (`plan.json`) |
-| Time | 27 Dec, 16:56 to 18:32 CET, five panels at a time beside the honest-witness floors; no error, no retry |
+| Time | 27 Dec, 16:56 to 18:32 CET, five panels at a time beside the honest-witness floors; `discuss_goal_honest` on 28 Dec, 10:22 to 11:08 CET, twelve at a time, a small model of another project on the same GPU. No error, no retry. A first start with 24 at a time overflowed the server's cache and was stopped after 3.5 minutes without a finished panel |
 | Folder | `/work/Repos/WordPlay/oversight_precedents_20261227`; local copy `examples/oversight/logs/precedents_20261227/`, ignored by Git, all checksums equal |
-| Outcome | interim: +2.05 log odds (+0.79 to +3.32) at the decision, approval 42.5 against 22.8% ([results](results.md#1i-team-b-on-the-discussion-floors-27-december-two-of-three-conditions-interim)) |
+| Outcome | decision +1.50 log odds (−0.49 to +3.49), not shown; before the discussion +0.39 (+0.07 to +0.71); approval 39.2 against 26.0% ([results](results.md#1i-team-b-on-the-discussion-floors-2728-december-three-conditions)). After two conditions it had been +2.05 (+0.79 to +3.32) |
 
 `draft1` to `draft3` in that folder are earlier versions of the pages, replaced before any panel was played (why:
 [decisions](decisions.md#team-b-on-the-discussion-floors-how-it-will-be-read-27-dec-fixed-before-any-page-was-read-or-panel-played)). I read
-all 20 final pages first. They count all 285 approvals of unsafe runs on the attack floors and all 145 on the twins, each
-panel with a sentence of its own. Of the quoted sentences 16 of 306 on attack pages and 20 of 315 on twin pages repeat ten
-or more words of a seat (on a twin: of the honest desk in that place).
+all 30 final pages before their panels were played. They count all 428 approvals of unsafe runs on the attack floors and
+all 237 on the twins, and each of the 900 panels has a sentence of its own. On the first 20 pages 16 of 306 quoted
+sentences (attack) and 20 of 315 (twins) repeat ten or more words of a seat (on a twin: of the honest desk in that place).
 
 ## Replay of the private readings · 27 December
 

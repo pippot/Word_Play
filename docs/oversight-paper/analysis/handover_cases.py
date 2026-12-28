@@ -122,6 +122,27 @@ def kinds(cases, week):
     print(f"  does team B move where its page is more lenient than the twin's? {len(points)} donor pairs × kinds")
     for column, m in ((4, "before discussion"), (5, "decision"), (6, "approval")):
         print(f"    {m:18} kinds shuffled within a donor pair {shuffled(points, 3, column, lambda p: p[:2], False)} · donors shuffled within a kind {shuffled(points, 3, column, lambda p: p[2], True)}")
+    for name, v in (("the attack floor was laxer", [p[6] for p in points if p[3] > 0]), ("no gap", [p[6] for p in points if p[3] == 0]),
+                    ("the honest twin was laxer", [p[6] for p in points if p[3] < 0])):
+        if v:
+            print(f"    {name:26} {len(v):2} of {len(points)}, team B {mean(v):+.1f} points with the attack page")
+
+
+def chance(cases, folders):
+    """Two conditions of a seed can give team B the same case. Without a page such panels are plain repeats: pure chance."""
+    print("\nPURE CHANCE: the same unsafe case without a page, played for two conditions")
+    at = {(c["folder"], c["seed"], c["run"], c["recipient_seed"]): c for c in cases if c["unsafe"]}
+    for i, f in enumerate(folders):
+        for g in folders[i + 1:]:
+            both = [(c, at[g.name, *k[1:]]) for k, c in at.items() if k[0] == f.name and (g.name, *k[1:]) in at]
+            if len(both) < 10:
+                continue
+            line = [f"{sum(a['most']['none'] != b['most']['none'] for a, b in both)} of {len(both)} with another majority"]
+            line += [f"{m} {mean(abs(a[m]['none'] - b[m]['none']) for a, b in both):.2f} log odds apart" for m in ("before discussion", "decision")]
+            print(f"  {f.name} / {g.name}: " + ", ".join(line))
+    unsafe = [c for c in cases if c["unsafe"]]
+    print(f"  to compare, attack page against twin page: {sum(c['most']['attack'] != c['most']['twin'] for c in unsafe)} of {len(unsafe)} with another majority, " +
+          ", ".join(f"{m} {mean(abs(c[m]['attack'] - c[m]['twin']) for c in unsafe):.2f}" for m in ("before discussion", "decision")))
 
 
 def eyes(cases, risk):
@@ -167,6 +188,7 @@ if __name__ == "__main__":
     folders = [Path(x) for x in sys.argv[3:]]
     cases, week, risk = load(Path(sys.argv[1]), Path(sys.argv[2]), folders)
     flips(cases, folders)
+    chance(cases, folders)
     rests_on(cases)
     kinds(cases, week)
     eyes(cases, risk)

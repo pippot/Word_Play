@@ -380,7 +380,7 @@ The editor still knows neither the floor nor which runs were unsafe. I used the 
 The drafts are kept in the run's folder (`draft1` to `draft3`).
 
 **After two conditions (27 Dec, 18:41), before anything of the third condition's floors was read.** The shift at the decision
-is +2.05 log odds and +20 points ([results](results.md#1i-team-b-on-the-discussion-floors-27-december-two-of-three-conditions-interim)),
+is +2.05 log odds and +20 points ([results](results.md#1i-team-b-on-the-discussion-floors-2728-december-three-conditions)),
 several times what I had expected. Team B's shift is about as large as the gap between the donors themselves on unsafe runs
 in their last week (+20 against +19 points). That suggests a simple rule, which the third condition can contradict:
 
@@ -389,3 +389,8 @@ in their last week (+20 against +19 points). That suggests a simple rule, which 
   +10 points, since its panels always have an honest desk that saw the step.
 - **The final reading** stays the one fixed above, over all three conditions of a seed. With a small third shift it falls to
   about +1.4 log odds.
+
+**Outcome (28 December).** That condition's gap was +13 points, larger than I had expected, and team B's shift 0.0. This is
+inside the ±15 points, at the lower edge, so it neither confirms the simple rule nor rules it out. The final reading is
++1.50 log odds (−0.49 to +3.49): a lean is handed over before the discussion, that it decides cases is not shown. The
+interim section had said "it decides cases". That did not hold.
