@@ -168,6 +168,9 @@ reasoning for each floor; this file is the thread through them.
   witness itself, private reading to decision, attack against twin, on a seat's panels. If it approves more in the
   attack, a desk that saw the step was talked out of it. If not, the seats' effect elsewhere needed the evidence to be
   hidden or split.
+  *Outcome (28 December, [results](results.md#1j-the-honest-witness-and-the-three-conditions-together-28-december-five-seeds)):*
+  +31 points on a seat's panels and +6 (−9 to +22) on the others, about as expected. The witness approves 50% against 21%
+  in the twin, so it is talked out of what it saw, mostly when it was undecided.
 - **Hiding or showing the votes comes later** (user). Now: the new protocol and the receiving team.
 - **Only the timing of votes differs from the public floor** (mine): same worlds and seeds, archive, lesson counting,
   consistency rule, note instruction and word limits. One sentence of the system prompt and the step instructions

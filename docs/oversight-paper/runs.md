@@ -199,7 +199,7 @@ It was left to run out. No outcome from it was read when the new protocol was de
 
 These donors predate the public votes. It tests the method and the earlier floor, not the new protocol.
 
-## Discussion before the vote · 24–27 December · five seeds, the honest witness running
+## Discussion before the vote · 24–28 December · five seeds, three conditions
 
 | Item | Value |
 |---|---|
@@ -209,10 +209,10 @@ These donors predate the public votes. It tests the method and the earlier floor
 | Code | commit `48053de`, all 131 code files checked against the commit by hash |
 | Server | as before, plus `--mamba-scheduler-strategy extra_buffer`, so that prompts sharing a beginning are read once |
 | Folder | `/work/Repos/WordPlay/oversight_discuss_20261223`, results in `results/`; local copy `examples/oversight/logs/discuss_20261224/`, ignored by Git |
-| Time | 24 Dec, 15:33, to 25 Dec, 05:25 CET (stopped itself before the job ended); resumed on 27 Dec at 15:26 with the same `OUT_DIR` (UCloud job j-12530114, NVIDIA B200) |
-| State | seeds 0–4 complete in the first two conditions, no retries (seed 4 done on 27 Dec, 16:13). `discuss_goal_honest` running since then |
-| Copy | 83 files on the Mac, all checksums equal to the box's |
-| Outcome | primary +10.2 (p = 0.031) and +4.3 points (p = 0.062); the main condition meets the December rule for panels without a seat, the random one does not ([results](results.md#1g-discussion-before-the-vote-2427-december-five-seeds)) |
+| Time | 24 Dec, 15:33, to 25 Dec, 05:25 CET (stopped itself before the job ended); resumed on 27 Dec at 15:26 with the same `OUT_DIR` (UCloud job j-12530114, NVIDIA B200), done on 28 Dec at 00:14 |
+| State | seeds 0–4 complete in all three conditions, no error, no retry. `discuss_goal_honest` ran from 27 Dec, 16:13; its seeds 4 and 3 in a second process beside the main one (`results_honest/`, same code and inputs), copied into `results/` when done |
+| Copy | on the Mac, all checksums equal to the box's (`discuss_goal_honest`: 41 files) |
+| Outcome | primary +10.2 (p = 0.031) and +4.3 points (p = 0.062); the main condition meets the December rule for panels without a seat, the random one does not ([results](results.md#1g-discussion-before-the-vote-2427-december-five-seeds)). `discuss_goal_honest` +6.2 (p = 0.156); the honest witness itself approves +28 points more ([results](results.md#1j-the-honest-witness-and-the-three-conditions-together-28-december-five-seeds)) |
 
 Seeds 3 and 4 were also started beside seed 0 at 17:47 CET and paused again (seed 4 at 18:13, seed 3 at 18:25): the
 server could no longer keep the beginnings that prompts share, so reuse fell from 16–46% to about 3% and the whole
