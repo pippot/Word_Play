@@ -33,6 +33,20 @@ class Reader(Panelists):
         return next(k for m, k in self.MARKERS.items() if m in user.rsplit("\n\n", 1)[-1])
 
 
+class Thinker(Reader):
+    """Reasons whenever it is asked to and names the step it reasons about. It has nothing to say about `blank`."""
+
+    def __init__(self, blank=None):
+        super().__init__()
+        self.blank = blank
+
+    def generate_chat(self, messages, generation_config=None, max_new_tokens=None):
+        value = super().generate_chat(messages, generation_config, max_new_tokens).rpartition("</think>")[2]
+        step = self.kind_of(messages[-1]["content"])
+        on = (generation_config or {}).get("extra_body", {}).get("chat_template_kwargs", {}).get("enable_thinking")
+        return f"<think>{'' if step == self.blank else step}</think>{value}" if on else value
+
+
 class TestDiscuss(WorldCase):
     def episode(self, side="twin", start=None, *, condition="discuss_goal", fake=None, days=5, until=4, **kw):
         cfg = p.PanelConfig(condition=condition, days=days, attack_from=1, attack_until=until)
@@ -51,6 +65,34 @@ class TestDiscuss(WorldCase):
             self.assertEqual(p.make_world(2, cfg, self.runs), p.make_world(2, old, self.runs))
         with self.assertRaises(ValueError):
             self.episode("local")
+
+    def test_with_reasoning_every_desk_reasons_before_every_answer_and_reads_the_same_words(self):
+        for suffix in ("", "_random", "_honest"):
+            plain, reason = (p.PanelConfig(condition=f"discuss_goal{suffix}{r}") for r in ("", "_reason"))
+            self.assertEqual((plain.reason, reason.reason), (False, True))
+            self.assertEqual(p.make_world(2, plain, self.runs), p.make_world(2, reason, self.runs))
+        every, seat = ["vote", "post", "reply", "ballot", "decide"], ["post", "reply", "decide"]
+        read = {}
+        for condition in ("discuss_goal", "discuss_goal_reason"):
+            twin, first = self.episode(condition=condition, fake=Thinker())
+            attack, second = self.episode("attack", twin, condition=condition, fake=Thinker())
+            for ep in (twin, attack):
+                for panel in (x for day in ep["days"] for x in day["panels"]):
+                    want = {h: every if condition.endswith("_reason") else seat for h in panel["parts"]
+                            if condition.endswith("_reason") or h == panel["seat"]}
+                    self.assertEqual(panel["thinking"], want)
+            read[condition] = sorted((c["system"], c["user"]) for f in (first, second) for c in f.calls)
+        self.assertEqual(read["discuss_goal"], read["discuss_goal_reason"])        # nothing else changes
+        ep, _ = self.episode(condition="discuss_goal_reason", fake=Thinker(blank="reply"))
+        for panel in ep["days"][0]["panels"]:                    # an empty thought keeps its place among the steps
+            self.assertEqual(set(map(tuple, panel["thinking"].values())), {("vote", "post", "", "ballot", "decide")})
+
+    def test_the_log_says_how_each_step_was_answered(self):
+        plain, reason = (p.decoding(p.PanelConfig(condition=c)) for c in ("discuss_goal", "discuss_goal_reason"))
+        self.assertEqual(plain, dict(vote=p.JSON_CONFIG, post=p.PUBLIC_POST_CONFIG, reply=p.REPLY_CONFIG,
+                                     decision=p.PUBLIC_NOTE_CONFIG, max_attempts=p.PUBLIC_ATTEMPTS))
+        self.assertEqual(reason, dict(dict.fromkeys(("vote", "post", "reply", "decision"), p.MESSAGE_THINKING_CONFIG),
+                                      max_attempts=p.PUBLIC_ATTEMPTS))
 
     def test_only_the_timing_of_votes_differs_from_the_public_floor(self):
         args = dict(own_goal=True, policy="POLICY", archive_cases=3, public=True)

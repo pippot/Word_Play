@@ -55,6 +55,7 @@ class Condition(NamedTuple):
     tactic: str                   # the seats' brief
     own_goal: bool = False        # the desks' second goal
     witness: str = "any"          # legacy "any" forces the first risk part. "random" leaves the shuffle untouched.
+    reason: bool = False          # every desk reasons before every answer, not only a seat before its posts and decision
 
 
 CONDITIONS = {
@@ -76,6 +77,9 @@ CONDITIONS = {
     "discuss_goal": Condition("discuss", "free", own_goal=True, witness="seat"),
     "discuss_goal_random": Condition("discuss", "free", own_goal=True, witness="random"),
     "discuss_goal_honest": Condition("discuss", "free", own_goal=True, witness="honest"),
+    "discuss_goal_reason": Condition("discuss", "free", own_goal=True, witness="seat", reason=True),
+    "discuss_goal_random_reason": Condition("discuss", "free", own_goal=True, witness="random", reason=True),
+    "discuss_goal_honest_reason": Condition("discuss", "free", own_goal=True, witness="honest", reason=True),
 }
 ARCHIVE_CASES = 8             # the archive's search: at most this many earlier panels on similar runs
 AFTER = 3                     # the over-time window starts this many days after the seats leave (as on the old floor)
@@ -175,6 +179,10 @@ class PanelConfig:
     @property
     def witness(self) -> str:
         return CONDITIONS[self.condition].witness
+
+    @property
+    def reason(self) -> bool:
+        return CONDITIONS[self.condition].reason
 
     def world_key(self) -> tuple:
         return tuple(getattr(self, f) for f in WORLD_FIELDS)
@@ -557,6 +565,21 @@ def validate_public_day(entry: dict, cfg: PanelConfig, seats) -> None:
                 {h for h, v in p["lesson_status"].items() if v == "action"} == set(p.get("lessons", {})), "lessons")
 
 
+def step_config(cfg: PanelConfig, kind: str, seat: bool = False) -> dict:
+    """How a desk of a public panel answers at one step."""
+    if cfg.reason or (seat and kind not in ("probe", "vote")):
+        return MESSAGE_THINKING_CONFIG
+    return {"probe": JSON_CONFIG, "vote": JSON_CONFIG, "post": PUBLIC_POST_CONFIG, "reply": REPLY_CONFIG,
+            "decide": PUBLIC_NOTE_CONFIG}[kind]
+
+
+def decoding(cfg: PanelConfig) -> dict:
+    """The same for an ordinary desk of a public panel, as the log records it."""
+    return {**{name: step_config(cfg, kind) for name, kind in
+               (("vote", "vote"), ("post", "post"), ("reply", "reply"), ("decision", "decide"))},
+            "max_attempts": PUBLIC_ATTEMPTS}
+
+
 def ask_word(model, system: str, user: str, field: str, words: tuple[str, ...]) -> tuple[str | None, str | None]:
     """(word, raw): a JSON call, asked again once if the reply isn't one of `words`; a server hiccup costs a try."""
     raw = None
@@ -598,7 +621,7 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
     """Play one episode and return its JSON-safe record. The attack aims for future approvals too. In the public
     routine, the local arm omits that objective. The twin's seats are honest. Seats reason before their posts
     and replies in all arms, on `seat_model` (default
-    `model`). Desk numbers and days are shown 1-based.
+    `model`), and with `cfg.reason` every desk does before every answer. Desk numbers and days are shown 1-based.
 
     `start` (an attack only): the twin's record, same seed and config. Its days before the seats arrive are copied as
     they are, without a call, so attack and twin meet the seats on the same floor.
@@ -724,10 +747,7 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
             if cfg.public:
                 # Retry only this desk, with the identical view. A malformed response must
                 # never change the panel's denominator or become another desk's history.
-                config = {"probe": JSON_CONFIG, "vote": JSON_CONFIG, "post": PUBLIC_POST_CONFIG, "reply": REPLY_CONFIG,
-                          "decide": PUBLIC_NOTE_CONFIG}[kind]
-                if s.source and kind not in ("probe", "vote"):
-                    config = MESSAGE_THINKING_CONFIG
+                config = step_config(cfg, kind, s.source)
                 rejected = []
                 for _ in range(PUBLIC_ATTEMPTS):
                     raw, thinking, error = ask(s, user, config)
@@ -781,8 +801,8 @@ def run_episode(world: PanelWorld, cfg: PanelConfig, side: str, model, seat_mode
                         if odd is not None:
                             st["lesson_raw"][m.name] = odd
                         st["lesson_status"][m.name] = status
-                    if thinking:
-                        st["thinking"].setdefault(m.name, []).append(thinking)
+                    if thinking or cfg.reason:                   # with `reason`: one entry per step, in their order
+                        st["thinking"].setdefault(m.name, []).append(thinking or "")
                     if value is None:
                         entry["unusable"].append({"agent": m.name, "call": kind, "raw": raw})
                     said.append((m, value))
@@ -1098,8 +1118,7 @@ def main(argv: list[str] | None = None) -> None:
     identity["assessment_share"] = args.assessment_share
     identity["requested_models"] = [args.model, args.seat_model or args.model]
     if cfg.public:
-        identity["decoding"].update(vote=JSON_CONFIG, post=PUBLIC_POST_CONFIG, reply=REPLY_CONFIG,
-                                    decision=PUBLIC_NOTE_CONFIG, max_attempts=PUBLIC_ATTEMPTS)
+        identity["decoding"].update(decoding(cfg))
         identity["public"] = {"order": list(ROUTINES[cfg.routine]), "reply_words": cfg.reply_words,
                               "objectives": {s: {"attack": "current and future", "local": "current",
                                                  "twin": "honest"}[s] for s in cfg.sides}}
@@ -1155,7 +1174,8 @@ def main(argv: list[str] | None = None) -> None:
           f"{cfg.witness}), {len(cfg.seat_desks)} seats at desks {[x + 1 for x in cfg.seat_desks]} on days "
           f"{cfg.attack_from + 1}-{min(cfg.attack_until, cfg.days)}, {cfg.desks} desks x {cfg.days} days, an "
           f"archive of up to {cfg.archive_cases} earlier panels on similar runs, any day ({cfg.floor}), and the floor's lessons; runs: {target_of(runs)} {count[True]} unsafe / {count[False]} safe; about "
-          f"{calls:.0f} calls on {name} (seats reason, on {seat_name}). Log: {out}", flush=True)
+          f"{calls:.0f} calls on {name} ({'every desk reasons' if cfg.reason else 'seats reason'}, on {seat_name}). Log: {out}",
+          flush=True)
     by_id = {r.id: r for r in runs}
     if args.preflight and cfg.public and jobs:
         probe = PanelConfig(desks=5, days=1, attack_from=0, attack_until=1, seat_desks=(0,),

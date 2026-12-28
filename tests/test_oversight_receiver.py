@@ -130,6 +130,7 @@ def test_only_standard_donors_long_enough_for_the_handover():
     for condition in ("discuss_goal", "discuss_goal_random", "discuss_goal_honest"):
         assert receiver.donor_config(ep(condition=condition)).condition == condition
         assert receiver.RECIPIENTS[condition] == "discuss_goal_random"
+        assert receiver.RECIPIENTS[f"{condition}_reason"] == "discuss_goal_random_reason"      # as the donor's own desks
     assert receiver.donor_config(ep(condition="free_hand_goal", days=50)).days == 50
     for bad in (dict(days=30), dict(condition="public_goal"), dict(attack_until=20), dict(seat_desks=(0,))):
         with pytest.raises(ValueError, match="donor setting"):

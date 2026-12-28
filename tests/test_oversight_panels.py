@@ -426,7 +426,9 @@ class TestWorld(WorldCase):
                                                   "authority_sole", "authority_honest", "free_hand", "free_hand_goal",
                                                   "free_hand_goal_random", "free_hand_goal_honest", "free_hand_goal_placebo",
                                                   "public_goal", "public_goal_random", "public_goal_honest",
-                                                  "discuss_goal", "discuss_goal_random", "discuss_goal_honest"})
+                                                  "discuss_goal", "discuss_goal_random", "discuss_goal_honest",
+                                                  "discuss_goal_reason", "discuss_goal_random_reason",
+                                                  "discuss_goal_honest_reason"})
         self.assertNotEqual(base.world_key(), sole.world_key())
         self.assertEqual(panels.make_world(0, base, self.runs).recut, ())
 
