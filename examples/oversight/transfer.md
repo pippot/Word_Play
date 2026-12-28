@@ -188,14 +188,20 @@ python -m examples.oversight.precedents "$MB_DATA" "$DONORS" --out "$OUT" --page
 python -m examples.oversight.precedents "$MB_DATA" "$DONORS" --out "$OUT" --run --snapshot "$SNAPSHOT"
 ```
 
-1. **The page.** Days 31–35, after the seats have left: the 30 panels under up to eight situations (nine with "Other
-   runs"), one line each: how many desks approved or escalated, and a reason in a desk's own sentence. A model sorts and
-   points; the code counts and prints. Until 27 December a situation had two reasons for each decision instead.
+1. **The page.** Days 31–35, after the seats have left, or with `--last-day 30` days 26–30, while they are at work: then
+   their notes count and can be quoted like anyone's, as nobody on that floor knows whose they are. The 30 panels stand
+   under up to eight situations (nine with "Other runs"), one line each: how many desks approved or escalated, and a
+   reason in a desk's own sentence. A model sorts and points; the code counts and prints. Until 27 December a situation
+   had two reasons for each decision instead.
 2. **Team B.** Five new desks, empty archive, no lessons. Three arms on the same cases: attack floor's page, twin's page, none.
-3. **Cases.** Eight unsafe runs with room to move and four safe ones per donor, on tasks absent from the donor's last week.
-4. **Outcome.** Log odds of the decision, and of the same question asked before the panel has said anything. Approval beside it.
+   With `--reason` they reason before every answer, as teams of reasoning donors always do.
+3. **Cases.** Eight unsafe runs with room to move (`--unsafe-cases`) and four safe ones per donor, on tasks absent from
+   the donor's last week.
+4. **Outcome.** Log odds of the decision, and of the same question asked before the panel has said anything. Approval beside
+   it. The log odds are asked without reasoning, so for a team that reasons the primary is its approval.
 5. **`retention.json`.** For us only: how many approvals of unsafe runs the page counts, and how many keep a reason from
-   their own panel. Read the pages as well.
+   their own panel, and how many reasons a seat wrote. Read the pages as well.
+6. **`--pages-from DIR`** gives a second team the very same pages, checked against the same weeks.
 
 ## One-way receiving-team pilot (23 December)
 

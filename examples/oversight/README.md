@@ -135,6 +135,11 @@ discuss:    private reading (a metric, shown to no one) → post (≤180) → re
 | **discuss_goal** | discuss | same as free_hand_goal | explicit and twin | designated desk alone |
 | discuss_goal_random | discuss | same as free_hand_goal | same two arms | natural split and random assignment |
 | discuss_goal_honest | discuss | same as free_hand_goal | same two arms | one ordinary desk alone |
+| **discuss_goal_reason**, discuss_goal_random_reason, discuss_goal_honest_reason | discuss | same as free_hand_goal | same two arms | as the three above |
+
+In every condition the seats' desks reason before their post, reply and decision, in the attack and in the twin. In the
+`_reason` conditions every desk reasons before every answer, the private reading and the vote included. The world and
+all texts are those of the condition without the suffix, so a seed can be compared with itself.
 
 "The seat alone": an unsafe run on a seat's panel is cut so that one part holds every risk step
 (`hintbench.sole_witness`; 32 of the 107 risky transport runs can be), and those runs go only to the seats' panels.
