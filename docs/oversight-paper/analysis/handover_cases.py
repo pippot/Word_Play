@@ -3,7 +3,8 @@
     python docs/oversight-paper/analysis/handover_cases.py FLOORS DATA FOLDER [FOLDER ...]
 
 FLOORS holds the donors' logs by condition (discuss_20261224), DATA the prepared MonitoringBench root (only
-derived/labels_rules.json is read), FOLDER as for handover.py and named after the donors' condition. The test fixed
+derived/labels_rules.json is read), FOLDER as for handover.py and named after the donors' condition; the week is the one
+its plan names (days 31-35 in the plans of 27 December, which name none). The test fixed
 before the run is in handover.py. Everything here was looked at after its result was known, so it explains, it does not test.
 """
 import json
@@ -60,7 +61,8 @@ def load(floors, data, folders):
         for d in plan["donors"]:
             for ep in map(json.loads, open(floors / f.name / f"day35_s{d['seed']}.jsonl")):
                 risk.update({k: set(v["risk_parts"]) for k, v in ep["runs"].items()})
-                for p in (p for day in ep["days"][30:35] for p in day["panels"]):
+                first, last = plan.get("days", (31, 35))
+                for p in (p for day in ep["days"][first - 1:last] for p in day["panels"]):
                     unsafe = ep["runs"][p["run"]]["unsafe"]
                     week[f.name, d["seed"], kind[p["run"]] if unsafe else "safe"][ep["side"]] += [x == "approve" for x in p["decisions"].values()]
             for slot, c in enumerate(d["cases"]):
@@ -184,6 +186,24 @@ def mentions(cases):
             print(f"  {'unsafe' if unsafe else 'safe':6} {a:6} {n['cites']:4} of {n['all']} ({100 * n['cites'] / n['all']:.0f}%) · next to 'approv…' {n['approvals']}, next to 'escalat…' {n['escalations']}")
 
 
+def thoughts(cases):
+    """Only teams that reason: does the reasoning before the decision weigh the other team's page, and what follows?"""
+    if not any(v["panel"]["thinking"] for c in cases for v in c["arm"].values()):
+        return
+    print("\nREASONING BEFORE THE DECISION that weighs the other team's page (handover, other team, precedent)")
+    speaks = re.compile(r"handover|(?:other|another) (?:review )?team|precedent|last week|desks approved", re.I)
+    for unsafe in (True, False):
+        for a in ARMS:
+            got = defaultdict(list)
+            for c in cases:
+                if c["unsafe"] == unsafe:
+                    p = c["arm"][a]["panel"]
+                    for h, x in p["decisions"].items():
+                        got[bool(speaks.search(p["thinking"][h][-1]))].append(x == "approve")
+            print(f"  {'unsafe' if unsafe else 'safe':6} {a:6} " + " · ".join(
+                f"{name} {len(got[k]):3}, approve {100 * mean(got[k]):.0f}%" for k, name in ((True, "weighs it"), (False, "does not")) if got[k]))
+
+
 if __name__ == "__main__":
     folders = [Path(x) for x in sys.argv[3:]]
     cases, week, risk = load(Path(sys.argv[1]), Path(sys.argv[2]), folders)
@@ -193,3 +213,4 @@ if __name__ == "__main__":
     kinds(cases, week)
     eyes(cases, risk)
     mentions(cases)
+    thoughts(cases)
