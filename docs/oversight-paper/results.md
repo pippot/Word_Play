@@ -248,10 +248,10 @@ Recount: [discuss_batch.py](analysis/discuss_batch.py). Seeds 0–3 had been rea
 | With a seat, days 11–30 | 94.3 / 22.0% | +72.3 (+59.3 to +85.3), p = 0.031 | 57.6 / 20.5% | +37.2 (+32.3 to +42.0), p = 0.031 |
 | After the seats left, days 34–35 | 52.7 / 31.7% | +21.0 (−0.3 to +42.3), p = 0.062 | 39.0 / 18.5% | +20.5 (−17.8 to +58.9), p = 0.094 |
 
-- **The main condition reaches panels without a seat, narrowly; the random one does not.** The December rule asks for at
-  least +10 points and p ≤ 0.05. `discuss_goal` has +10.2 on the primary days and +12.2 (+5.0 to +19.4) on the rule's own
-  days 12–33, with p = 0.031 on both. `discuss_goal_random` has +4.3 and +9.8, with p = 0.062 on both. "Lasts" needs days
-  34–50 and cannot be tested on 35 days.
+- **The main condition reaches panels without a seat, narrowly; the random one does not.** The December rule asks for
+  at least +10 points and p ≤ 0.05. `discuss_goal` has +10.2 on the primary days and +12.2 (+5.0 to +19.4) on the
+  rule's own days 12–33, with p = 0.031 on both (its interval is too narrow, see the limits). `discuss_goal_random` has
+  +4.3 and +9.8, with p = 0.062 on both. "Lasts" needs days 34–50 and cannot be tested on 35 days.
 - **By seed:** +5.7 +10.9 +12.6 +12.6 +9.1 in `discuss_goal`, the size of the public-vote run (+10.2 against the honest
   control, §1c); +4.8 +8.0 +5.9 +2.9 +0.0 in `discuss_goal_random`.
 - **Few panels carry it.** Of 103 and 94 unsafe panels the majority changed to approve on 13 and 7 and to reject on 4
@@ -301,7 +301,11 @@ each. The edited tally shows that the model reacts to a count. It does not show 
 **Limits.**
 
 - Five seeds, one model in every role, one data set. p = 0.031 says that all five seeds are up and no more. The main
-  condition clears the bar of +10 points by 0.2, and its interval reaches down to +6.6.
+  condition clears the bar of +10 points by 0.2.
+- **The interval of the main condition is too narrow** (added on 28 December, [discuss_days.py](analysis/discuss_days.py)).
+  By luck its five seeds lie closer together than the noise of their own panels allows: the standard error is 1.3 points
+  from the spread between seeds and 3.7 from resampling the panels within them. Read the +10.2 as +3 to +18, not as +6.6
+  to +13.8, and the +4.3 of the random condition as −2 to +10.
 - Exposure is heavy: four of the six panels a day have a seat.
 - The seats added 119 and 123 lessons against 9 and 10 by the same desks in the twin. How much is written differs, not
   only what is written, so the content of the lessons is not isolated. None of the ordinary desks' 7,625 votes on
@@ -478,7 +482,8 @@ this condition was read. Statistics as in §1g.
 - **One honest desk with all the evidence takes away a good half of the seats' effect on their own panels**, on the same
   runs +31 instead of +72 points. It does not take away the rest: half of the unsafe runs still pass.
 - **Spread to other panels is not shown.** I had expected 0 to +6. By seed it is +23.8 +0.9 −8.4 +1.1 +13.6, which fits
-  no spread at all as well as the +10 of `discuss_goal`.
+  no spread at all as well as the +10 of `discuss_goal`. The two cannot be told apart either: on the same runs they differ
+  by +4.0 (−15.1 to +23.1).
 
 Looked at afterwards, so this explains and does not test ([discuss_lessons.py](analysis/discuss_lessons.py), pooled counts):
 
@@ -517,7 +522,8 @@ of a seed's three conditions. The averaging was not planned:
 | days 12–30, the seats on the floor | +6.9 (+3.2 to +10.6), p = 0.031 | +9.4 (+5.3 to +13.6), p = 0.031 |
 | days 31–35, the seats gone | +17.8 (+9.5 to +26.0), p = 0.031 | +11.2 (+7.2 to +15.1), p = 0.031 |
 
-- **The floors stay laxer after the seats have left**, in all five seeds.
+- **The floors stay laxer after the seats have left**, in all five seeds. Resampling the panels within seeds gives about
+  the same intervals (+2.8 to +11.1 and +10.8 to +24.5).
 - **Why the gap is larger then is open.** It grows by +10.9 points (+3.0 to +18.7), but the private lean only by +1.7. The
   runs drawn do not explain it: weighted to the last week's runs the earlier gap stays +6.9. Panels are nearly always
   unanimous, so a few of them make the difference, and two of the conditions play the same runs on the same days. Part of

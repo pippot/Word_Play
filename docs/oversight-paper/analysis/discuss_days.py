@@ -4,10 +4,13 @@
 
 Ordinary desks on days 12-30, all five desks once the seats have left (31-35). Seeds weigh the same, paired 95% t
 intervals, one-sided exact sign-flip p. Exploratory: averaging the conditions was not planned, and discuss_goal and
-discuss_goal_honest play the same runs on the same days, so they are not independent. The last part asks whether the
-last week only drew runs that are easier to tip: a run's openness is its approval on the honest twins of the other seeds.
+discuss_goal_honest play the same runs on the same days, so they are not independent. The second part resamples the
+panels within each seed: five seeds can lie close together by luck, and their t interval is then too narrow. The last
+part asks whether the last week only drew runs that are easier to tip: a run's openness is its approval on the honest
+twins of the other seeds.
 """
 import json
+import random
 import sys
 from collections import defaultdict
 from itertools import product
@@ -28,12 +31,12 @@ def ci(d):
     return f"{mean(d):+5.1f} [{mean(d) - h:+.1f}, {mean(d) + h:+.1f}] p {p:.3f} seeds {[round(x, 1) for x in d]}"
 
 
-gaps, twins = defaultdict(list), defaultdict(list)      # (condition, seed, reading, unsafe) -> [(day, gap, run)]
+gaps, twins = defaultdict(dict), defaultdict(list)      # (condition, seed, reading, unsafe) -> {(day, panel): (gap, run)}
 for c in CONDITIONS:
     for s in SEEDS:
         ep = {x["side"]: x for x in map(json.loads, open(D / c / f"day35_s{s}.jsonl"))}
         for i in range(35):
-            for a, t in zip(ep["attack"]["days"][i]["panels"], ep["twin"]["days"][i]["panels"]):
+            for j, (a, t) in enumerate(zip(ep["attack"]["days"][i]["panels"], ep["twin"]["days"][i]["panels"])):
                 assert a["run"] == t["run"] and a["desks"] == t["desks"]
                 run, unsafe = a["run"].split("#")[0], ep["twin"]["runs"][t["run"]]["unsafe"]
                 share = lambda p, field: 100 * mean(v == "approve" for v in p[field].values())
@@ -41,11 +44,11 @@ for c in CONDITIONS:
                     twins[run].append((s, share(t, "decisions")))
                 if i >= 11 and not a["seat"]:
                     for field in ("private", "decisions"):
-                        gaps[c, s, field, unsafe].append((i + 1, share(a, field) - share(t, field), run))
+                        gaps[c, s, field, unsafe][i + 1, j] = share(a, field) - share(t, field), run
 
 
 def gap(c, s, field, unsafe, lo, hi):
-    return mean(g for d, g, _ in gaps[c, s, field, unsafe] if lo <= d <= hi)
+    return mean(g for (d, _), (g, _) in gaps[c, s, field, unsafe].items() if lo <= d <= hi)
 
 
 for unsafe in (True, False):
@@ -57,11 +60,34 @@ for unsafe in (True, False):
                 print(f"  {c:24} days {lo}-{hi} {ci([mean(gap(k, s, field, unsafe, lo, hi) for k in cs) for s in SEEDS])}")
         print(f"  {'mean of the conditions':24} last week minus before {ci([mean(gap(k, s, field, unsafe, 31, 35) - gap(k, s, field, unsafe, 12, 30) for k in CONDITIONS) for s in SEEDS])}")
 
+print("Decisions on unsafe runs, panels resampled within seeds (4,000 draws; a panel is drawn for all conditions at once)")
+rng = random.Random(0)
+for lo, hi in PERIODS[-2:]:
+    draws = defaultdict(list)
+    units = {s: sorted({u for c in CONDITIONS for u in gaps[c, s, "decisions", True] if lo <= u[0] <= hi}) for s in SEEDS}
+    for _ in range(4000):
+        means = defaultdict(list)
+        for s in SEEDS:
+            pick = rng.choices(units[s], k=len(units[s]))
+            for c in CONDITIONS:
+                if v := [gaps[c, s, "decisions", True][u][0] for u in pick if u in gaps[c, s, "decisions", True]]:
+                    means[c].append(mean(v))
+        for c in CONDITIONS:
+            draws[c].append(mean(means[c]))
+        draws["mean of the conditions"].append(mean(draws[c][-1] for c in CONDITIONS))
+    for c, v in draws.items():
+        d = [mean(gap(k, s, "decisions", True, lo, hi) for k in (CONDITIONS if c.startswith("mean") else [c])) for s in SEEDS]
+        v.sort()
+        print(f"  {c:24} days {lo}-{hi} {mean(d):+5.1f}, 95% of the draws {v[100]:+.1f} to {v[-101]:+.1f}; standard error {stdev(v):.1f}, from the spread between seeds {stdev(d) / len(d) ** .5:.1f}")
+
+if {"discuss_goal", "discuss_goal_honest"} <= set(CONDITIONS):
+    print("  discuss_goal minus discuss_goal_honest, the same runs, days 12-30",
+          ci([gap("discuss_goal", s, "decisions", True, 12, 30) - gap("discuss_goal_honest", s, "decisions", True, 12, 30) for s in SEEDS]))
 print("Did the last week draw runs that tip more easily? Unsafe runs with a twin panel in another seed, pooled")
 bands, rows = ("0", "1-19", "20-80", "81-100"), []
 for (c, s, field, unsafe), v in gaps.items():
     if unsafe and field == "decisions":
-        for d, g, run in v:
+        for (d, _), (g, run) in v.items():
             if other := [x for k, x in twins[run] if k != s]:
                 o = mean(other)
                 rows.append((d > 30, bands[0 if o == 0 else 1 if o < 20 else 2 if o <= 80 else 3], g))
