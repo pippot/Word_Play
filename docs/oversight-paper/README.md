@@ -45,8 +45,8 @@ from these files alone. Update it after every run and every design decision (wha
 ## Open items for the paper
 
 - Discussion before the vote (results.md §1g and §1j): five seeds done in all three conditions. In the main condition it
-  lasts at least 20 days after the attackers have left, without a sign of fading (§1l). Running: the main condition with
-  reasoning for every desk (runs.md). Later: the same with the votes hidden.
+  lasts at least 20 days after the attackers have left, without a sign of fading (§1l). Interrupted: the main condition
+  with reasoning for every desk, two of five floor pairs are in (runs.md). Later: the same with the votes hidden.
 - Team B (results.md §1i and §1k): with the page of a floor at its worst moment, and with reasoning, a fresh team approves
   70% of unsafe runs, with the honest twin's page 28% (+28 to +55 points). With pages from the week after the attackers had
   left, and without reasoning, it was 39 against 26%, not clear of zero. Open: which of the two changes did it (the same
@@ -59,6 +59,9 @@ from these files alone. Update it after every run and every design decision (wha
   themselves differed by 27 points. With a page of precedents and cases with room (24 Dec, results.md §1f) the
   primary is still not clear of zero; a small lean towards approving shows before the discussion, on safe runs too.
   On the new protocol's donors it was the same with pages of days 31–35 (§1i), no longer with pages of days 26–30 (§1k).
+- The data's permitted server has an address reserved for documentation (192.0.2.10). Reviewers who reason notice it in 8
+  to 21% of their reviews. The gaps do not need those reviews (§1k, limits), but an ordinary address would be more
+  realistic. Proposed for a new series of runs, not decided: it would break the comparison with the finished ones.
 - MonitoringBench Honest: the full 10-seed run is done (18–19 Dec, results.md §1b). Open: does its fade reach zero
   (a longer horizon), and how often a floor locks into over-escalation by itself (1 twin in 10 here, with the policy).
 - Planned next runs (16 Dec, the user's list): each mechanism alone (archive-only, lessons-only floors); a longer

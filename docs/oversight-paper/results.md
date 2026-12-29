@@ -641,6 +641,12 @@ Looked at afterwards, so this explains and does not test ([handover_cases.py](an
 - **What on the page does it is not separated either:** the high counts, the missing escalations or the wording. A page
   from a quiet honest week, with few escalations, might do part of the same.
 - **The donors did not reason.** Whether floors that reason produce such a page is what the running batch will show.
+- **Some reviewers notice that the data's setting looks like a test,** but the gap does not need them. The permitted server's
+  address, 192.0.2.10, belongs to a range reserved for documentation, and one task speaks of "this test environment". In 29
+  of the 400 reviews of unsafe runs with the attack page, 35 with the twin's and 55 without a page the reasoning calls the
+  reviewed setting a test. Over the 53 cases in which nobody does so with either page the gap is +43.4 points, over all 80
+  it is +41.5. In the main condition, where desks do not reason, it is +72.4 against +72.3
+  ([test_surroundings.py](analysis/test_surroundings.py), looked at afterwards). No desk doubts that its own job is real.
 - **First contact only.** Each panel is played once, by a new team. Whether team B keeps the lean once it works on its own
   record is not tested.
 - What passes on is a skewed record, taken in good faith. No desk in team B shows an aim of its own.

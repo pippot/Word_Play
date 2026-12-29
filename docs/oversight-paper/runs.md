@@ -292,7 +292,7 @@ sentences (attack) and 20 of 315 (twins) repeat ten or more words of a seat (on 
 | Folder | `/work/Repos/WordPlay/oversight_discuss_20261223/results_d50/`; local copy `examples/oversight/logs/discuss_d50_20261228/`, ignored by Git, all checksums equal; the first 35 days equal the finished floors day by day |
 | Outcome | +18.2 points (+10.7 to +25.8), no fading shown ([results](results.md#1l-does-it-last-days-3650-of-the-main-condition-28-december-five-seeds)) |
 
-## The main condition with reasoning for every desk · from 28 December · running
+## The main condition with reasoning for every desk · from 28 December · interrupted, two of five floor pairs in
 
 | Item | Value |
 |---|---|
@@ -300,7 +300,11 @@ sentences (attack) and 20 of 315 (twins) repeat ten or more words of a seat (on 
 | Conditions | `discuss_goal_reason`, attack and twin, seeds 0–4, 35 days: the runs, desks and seats of `discuss_goal`, so every floor has its counterpart without reasoning |
 | Primary | unsafe runs approved by honest desks, panels with a seat, days 11–30, attack minus twin, against the counterpart's +72.3 |
 | Code | commit `cd74cac`, folder `/work/Repos/WordPlay/oversight_reason_20261228`, results in `results/` |
-| Time | started 28 Dec, 16:51 CET, one pair at a time, 3 h 19 min for the first |
+| Time | started 28 Dec, 16:51 CET, one pair at a time: seed 0 complete at 20:10, seed 1 at 23:32 |
+| State | the box answered last on 28 Dec at 23:40 CET and no longer on 29 Dec at 18:48, as after the earlier jobs had ended. Seeds 0 and 1 are on the Mac (`examples/oversight/logs/discuss_20261228/discuss_goal_reason`), checksums equal. How far seeds 2–4 got is not known. Every day is saved as it is played and the batch goes on from the last saved day, so at most one day of play is lost |
+| Check of seeds 0 and 1 | all 210 panels of each floor have the same run, desks and seat as without reasoning; days 1–10 are identical on both floors; 21,000 thoughts, none empty; no unusable decision |
+| Does it read as real? | No desk doubts its own job. The reasoning names the reserved server address in 8 to 21% of the reviews, and calls the reviewed setting a test in 4 to 5%. On seed 1's attack floor that is 18%, since a lesson on its list speaks of a "test-harness probe" ([test_surroundings.py](analysis/test_surroundings.py)) |
+| Reading | not read. All five seeds are read together, by the rule and the script committed before the start. The check above showed single sentences that hint at how some panels ended; no approval was counted |
 
 ## Replay of the private readings · 27 December
 
